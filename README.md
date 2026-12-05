@@ -374,10 +374,14 @@ DeepSeek-R1 这类推理模型会输出思考过程、响应慢。系统在网�
 ├── README.md
 ├── .gitignore
 ├── .gitattributes                  # 换行符统一（保证 .sh 在 Linux/Android 上可执行）
+├── Dockerfile                      # 生产镜像（Gunicorn）
+├── .dockerignore
+├── render.yaml                     # Render 一键部署蓝图
 ├── tests/
 │   └── test_dashboard_utils.py     # 单元测试（图表宽度计算）
 ├── docs/
-│   └── screenshots/                # README 用的界面截图
+│   ├── screenshots/                # README 用的界面截图
+│   └── DEPLOY.md                   # 部署上线指南
 ├── termux_shortcuts/               # 手机 Termux 一键启动脚本（配合 Termux:Widget）
 │   ├── 启动虚拟全息.sh
 │   └── 停止虚拟全息.sh
@@ -511,6 +515,29 @@ python app.py
 
 > 这些账号的密码哈希由 `werkzeug.security.generate_password_hash()` 真实生成，可正常登录。
 > 注意：`house.sql` 里遗留的 `$2b$12$...` bcrypt 示例数据**无法通过校验**，仅作占位；需要可登录的账号请使用 `init_database.py --seed` 导入的种子数据。
+
+### 10.7 部署到公网
+
+项目已备好生产化配置，可直接部署成公网链接：
+
+| 文件 | 作用 |
+|---|---|
+| `house/wsgi.py` | 生产入口，首次启动自动建库并写入演示数据 |
+| `Dockerfile` | 生产镜像，Gunicorn 启动 |
+| `render.yaml` | Render 一键部署蓝图 |
+
+最快路径（Render 免费版，约 10 分钟）：
+
+```
+Build Command:  pip install -r house/requirements.txt
+Start Command:  gunicorn -b 0.0.0.0:$PORT --preload -w 2 --threads 4 --timeout 120 --chdir house wsgi:app
+环境变量:        SEED_ON_START=1   FLASK_DEBUG=False
+```
+
+完整步骤、国内访问更快的 Docker 方案、上线自检清单和常见问题见
+**[docs/DEPLOY.md](docs/DEPLOY.md)**。
+
+> 免费实例有 30-60 秒冷启动，演示前先自己访问一次预热即可。
 
 ---
 

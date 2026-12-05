@@ -3,3 +3,5 @@ Werkzeug==3.0.1
 requests==2.31.0
 python-dotenv==1.0.1
 
+# 生产环境 WSGI 服务器（Linux / 容器部署需要；Windows 本地开发可忽略）
+gunicorn==21.2.0

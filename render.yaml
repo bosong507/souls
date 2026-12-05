@@ -1,0 +1,31 @@
+# Render 一键部署蓝图
+# 用法：Render 控制台 → New → Blueprint → 选择本仓库，会自动读取本文件
+services:
+  - type: web
+    name: virtual-holographic
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: pip install -r house/requirements.txt
+    startCommand: gunicorn -b 0.0.0.0:$PORT --preload -w 2 --threads 4 --timeout 120 --chdir house wsgi:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      # 每次启动重建演示数据（seed_data.sql 幂等，不会重复）
+      - key: SEED_ON_START
+        value: "1"
+      - key: FLASK_DEBUG
+        value: "False"
+      # 由 Render 自动生成随机值，无需手填
+      - key: SECRET_KEY
+        generateValue: true
+      # 以下留空即可：不填 AI 通道时项目照常运行，仅 AI 问答提示不可用
+      - key: DIFY_BASE_URL
+        sync: false
+      - key: DIFY_API_KEY
+        sync: false
+      - key: DIFY_API_MODE
+        value: chat
+      - key: DEEPSEEK_API_KEY
+        sync: false

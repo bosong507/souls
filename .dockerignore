@@ -1,0 +1,31 @@
+# 版本控制 / IDE
+.git
+.gitignore
+.gitattributes
+.idea
+.vscode
+
+# Python
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.venv
+venv
+env
+
+# 本地数据与密钥（容器内首次启动自动生成）
+*.db
+*.db.*.bak
+*.sqlite
+*.sqlite3
+.env
+.env.local
+
+# 日志
+*.log
+
+# 与运行无关的目录
+docs
+tests
+termux_shortcuts

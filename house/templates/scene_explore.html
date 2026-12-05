@@ -1,0 +1,244 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>场景探索</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}">
+    <style>
+        body {
+            background: #10131a;
+            color: #fff;
+            font-family: '微软雅黑', sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        .scene-explore-container {
+            padding: 40px 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .scene-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 40px;
+            color: var(--primary-color);
+            text-shadow: 0 2px 8px rgba(0, 242, 254, 0.3);
+        }
+        .scene-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        .scene-card {
+            background: linear-gradient(135deg, #1a1f2e 0%, #222733 100%);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .scene-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 32px rgba(0, 242, 254, 0.2);
+            border-color: var(--primary-color);
+        }
+        .scene-preview {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #0a0e1a 0%, #1a1f2e 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .scene-preview::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, rgba(0, 242, 254, 0.1) 0%, transparent 70%);
+            animation: pulse 3s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        .scene-preview-label {
+            color: #7ecfff;
+            font-size: 1.1rem;
+            font-weight: 500;
+            z-index: 1;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        .scene-card-content {
+            padding: 24px;
+        }
+        .scene-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 16px;
+            color: #fff;
+        }
+        .scene-description {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        .scene-btn {
+            width: 100%;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .scene-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(0, 242, 254, 0.4);
+        }
+        .scene-btn i {
+            font-size: 1.1rem;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--primary-color);
+            text-decoration: none;
+            margin-bottom: 20px;
+            transition: color 0.3s;
+        }
+        .back-link:hover {
+            color: var(--secondary-color);
+        }
+        @media (max-width: 768px) {
+            .scene-grid {
+                grid-template-columns: 1fr;
+            }
+            .scene-title {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="scene-explore-container">
+        <a href="/" class="back-link">
+            <i class="fas fa-arrow-left"></i>
+            <span>返回首页</span>
+        </a>
+        <div class="scene-title">
+            <i class="fas fa-map-marked-alt"></i> 场景探索
+        </div>
+        <div class="scene-grid">
+            <div class="scene-card" onclick="enterScene('/base_scene')">
+                <div class="scene-preview">
+                    <span class="scene-preview-label">基础场景预览</span>
+                </div>
+                <div class="scene-card-content">
+                    <div class="scene-name">
+                        <i class="fas fa-cube"></i> 基础场景
+                    </div>
+                    <div class="scene-description">
+                        体验基础的3D虚拟场景，适合初次使用的用户。包含基本的交互功能和场景元素。
+                    </div>
+                    <button class="scene-btn">
+                        <span>进入场景</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="scene-card" onclick="enterScene('/city_scene')">
+                <div class="scene-preview">
+                    <span class="scene-preview-label">城市场景预览</span>
+                </div>
+                <div class="scene-card-content">
+                    <div class="scene-name">
+                        <i class="fas fa-city"></i> 城市场景
+                    </div>
+                    <div class="scene-description">
+                        探索现代化城市建筑，体验智能城市生活。包含高楼大厦、街道、交通等城市元素。
+                    </div>
+                    <button class="scene-btn">
+                        <span>进入场景</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="scene-card" onclick="enterScene('/nature_scene')">
+                <div class="scene-preview">
+                    <span class="scene-preview-label">自然场景预览</span>
+                </div>
+                <div class="scene-card-content">
+                    <div class="scene-name">
+                        <i class="fas fa-mountain"></i> 自然场景
+                    </div>
+                    <div class="scene-description">
+                        沉浸在大自然的怀抱中，欣赏山川、森林等自然美景。感受大自然的宁静与壮丽。
+                    </div>
+                    <button class="scene-btn">
+                        <span>进入场景</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="scene-card" onclick="enterScene('/space_scene')">
+                <div class="scene-preview">
+                    <span class="scene-preview-label">太空场景预览</span>
+                </div>
+                <div class="scene-card-content">
+                    <div class="scene-name">
+                        <i class="fas fa-space-shuttle"></i> 太空场景
+                    </div>
+                    <div class="scene-description">
+                        遨游在浩瀚的宇宙中，探索星球、星系和太空站。体验太空探索的无限可能。
+                    </div>
+                    <button class="scene-btn">
+                        <span>进入场景</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function enterScene(url) {
+            window.location.href = url;
+        }
+    </script>
+    <!-- Service Worker注册 -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('{{ url_for("static", filename="sw.js") }}')
+                    .then((registration) => {
+                        console.log('Service Worker 注册成功:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.log('Service Worker 注册失败:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html> 

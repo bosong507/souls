@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="虚拟实际场景体验系统 - 体验虚拟场景、AI互动与场景探索">
+    <title>虚拟实际场景体验</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}">
+    <!-- PWA支持 -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="theme-color" content="#00f2fe">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="智能体验">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo.jpg') }}">
+    <style>
+        /* 背景动画 */
+        body {
+            overflow: hidden;
+        }
+        
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);
+        }
+        
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(0, 242, 254, 0.1) 0%, transparent 70%);
+            animation: pulse 8s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.3; }
+            50% { transform: scale(1.1); opacity: 0.5; }
+        }
+        
+        .banner-container {
+            position: relative;
+            height: 300px;
+            overflow: hidden;
+        }
+        
+        .banner-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.5s ease;
+        }
+        
+        .banner-container:hover .banner-img {
+            transform: scale(1.05);
+        }
+        
+        .banner-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.5));
+            transition: all 0.3s ease;
+        }
+        
+        .banner-container:hover .banner-overlay {
+            background: linear-gradient(to bottom, rgba(0, 242, 254, 0.1), rgba(0,0,0,0.3));
+            transform: scale(1.02);
+        }
+        
+        @media (hover: none) and (pointer: coarse) {
+            .banner-container {
+                touch-action: manipulation;
+            }
+            
+            .banner-container:active .banner-overlay {
+                background: linear-gradient(to bottom, rgba(0, 242, 254, 0.1), rgba(0,0,0,0.3));
+                transform: scale(1.02);
+            }
+        }
+        
+        .index-center-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60vh;
+            margin-top: -80px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .index-logo {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 242, 254, 0.25);
+            object-fit: cover;
+            background: #fff;
+            border: 4px solid rgba(0, 242, 254, 0.3);
+            animation: float 3s ease-in-out infinite;
+            transition: all 0.3s ease;
+        }
+        
+        .index-logo:hover {
+            box-shadow: 0 12px 48px rgba(0, 242, 254, 0.4);
+            transform: scale(1.05);
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .index-title {
+            font-size: 2.8rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+            letter-spacing: 2px;
+            text-shadow: 0 4px 16px rgba(0, 242, 254, 0.3);
+            animation: slideUp 1s ease-out;
+        }
+        
+        .index-desc {
+            color: var(--text-secondary);
+            font-size: 1.3rem;
+            margin-bottom: 3rem;
+            text-align: center;
+            max-width: 650px;
+            line-height: 1.6;
+            animation: slideUp 1s ease-out 0.2s both;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .virtual-scene-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 16px;
+            padding: 22px 52px;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: var(--text-primary);
+            border: none;
+            border-radius: 20px;
+            font-size: 1.6rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            box-shadow: 0 8px 32px rgba(0, 242, 254, 0.25);
+            margin-top: 1.5rem;
+            animation: slideUp 1s ease-out 0.4s both, pulse 2s ease-in-out infinite;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .virtual-scene-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.6s ease;
+        }
+        
+        .virtual-scene-btn:hover::before {
+            left: 100%;
+        }
+        
+        .virtual-scene-btn:hover {
+            transform: translateY(-6px) scale(1.08);
+            box-shadow: 0 12px 48px rgba(0, 242, 254, 0.4);
+            animation: slideUp 1s ease-out 0.4s both, pulse 1.5s ease-in-out infinite;
+        }
+        
+        .virtual-scene-btn i {
+            font-size: 2.2rem;
+            animation: pulse-icon 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse-icon {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .virtual-scene-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .virtual-scene-btn:hover::after {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .top-bar {
+            position: fixed;
+            top: 20px;
+            right: 40px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            z-index: 10;
+            animation: slideIn 0.8s ease-out;
+            /* 右锚定 + 固定定位：限制宽度并允许换行，
+               否则新增按钮会向左溢出屏幕且无法查看 */
+            max-width: calc(100vw - 80px);
+            flex-wrap: wrap;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .search-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 12px;
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .search-form:hover {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 4px 16px rgba(0, 242, 254, 0.2);
+        }
+        
+        .search-form input {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: none;
+            outline: none;
+            font-size: 1rem;
+            background: transparent;
+            color: var(--text-primary);
+            min-width: 200px;
+        }
+        
+        .search-form input::placeholder {
+            color: var(--text-secondary);
+        }
+        
+        .search-form button {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            padding: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .search-form button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(0, 242, 254, 0.4);
+        }
+        
+        .login-btn {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: #fff;
+            border-radius: 25px;
+            padding: 9px 18px;
+            text-decoration: none;
+            font-size: 0.92rem;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 16px rgba(0, 242, 254, 0.2);
+            white-space: nowrap;
+        }
+        
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(0, 242, 254, 0.3);
+        }
+
+        /* 顶部「欢迎 + 昵称」胶囊：点击进入个人资料 */
+        .user-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+            font-size: 0.9rem;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 242, 254, 0.28);
+            text-decoration: none;
+            transition: all 0.28s ease;
+            white-space: nowrap;
+        }
+
+        .user-chip:hover {
+            background: rgba(0, 242, 254, 0.16);
+            border-color: rgba(0, 242, 254, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .user-chip i { color: var(--primary-color, #00f2fe); font-size: 1.05rem; }
+
+        .user-chip-badge {
+            font-style: normal;
+            font-size: 0.68rem;
+            padding: 1px 7px;
+            border-radius: 10px;
+            background: linear-gradient(45deg, var(--primary-color, #00f2fe), var(--secondary-color, #4facfe));
+            color: #08121a;
+            font-weight: 600;
+        }
+
+        /* 「个人资料」按钮 */
+        .profile-btn {
+            background: linear-gradient(45deg, #7c5cff, #4facfe) !important;
+            box-shadow: 0 4px 16px rgba(124, 92, 255, 0.28) !important;
+        }
+
+        .profile-btn:hover {
+            box-shadow: 0 6px 24px rgba(124, 92, 255, 0.42) !important;
+        }
+
+        /* 顶部操作区元素较多（4 个导航链接是这些页面的唯一入口，不能隐藏），
+           中等屏幕上收紧尺寸以减少换行、避免压住 banner */
+        @media (max-width: 1600px) {
+            .top-bar {
+                gap: 8px;
+                right: 16px;
+                max-width: calc(100vw - 32px);
+                row-gap: 8px;
+            }
+
+            .cumulative-users {
+                font-size: 0.9rem;
+                padding: 7px 12px;
+                margin-right: 0;
+            }
+
+            .top-links {
+                gap: 8px;
+                margin-right: 0;
+            }
+
+            .top-link {
+                font-size: 0.86rem;
+                padding: 7px 11px;
+            }
+
+            .search-form {
+                padding: 6px 10px;
+            }
+
+            .search-form input {
+                min-width: 110px;
+                font-size: 0.88rem;
+                padding: 7px 10px;
+            }
+
+            .search-form button {
+                width: 32px;
+                height: 32px;
+                font-size: 0.92rem;
+            }
+
+            .user-chip {
+                padding: 7px 12px;
+                font-size: 0.86rem;
+            }
+
+            .login-btn {
+                padding: 7px 13px;
+                font-size: 0.87rem;
+            }
+        }
+
+        /* 窄屏：顶部操作区自动换行，避免按钮被挤出屏幕 */
+        @media (max-width: 1100px) {
+            .top-bar {
+                right: 16px;
+                top: 12px;
+                max-width: calc(100vw - 32px);
+                justify-content: flex-end;
+                gap: 8px;
+            }
+
+            .user-chip {
+                padding: 7px 12px;
+                font-size: 0.82rem;
+            }
+
+            .login-btn {
+                padding: 8px 15px;
+                font-size: 0.85rem;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .top-bar {
+                position: static;
+                max-width: 100%;
+                margin: 12px 0 0;
+                justify-content: center;
+                animation: none;
+            }
+
+            .user-chip span {
+                max-width: 110px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
+        
+        .flash-messages {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            max-width: 500px;
+        }
+        
+        .flash-message {
+            padding: 14px 24px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+            animation: slideDown 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .flash-message.success {
+            background: var(--success-color);
+            color: #fff;
+        }
+        
+        .flash-message.error {
+            background: var(--danger-color);
+            color: #fff;
+        }
+        
+        .flash-message.warning {
+            background: var(--warning-color);
+            color: #fff;
+        }
+        
+        .flash-message.info {
+            background: var(--primary-color);
+            color: #fff;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px) translateX(-50%);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) translateX(-50%);
+            }
+        }
+        
+        .top-links {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-right: 10px;
+        }
+        
+        .top-link {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .top-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 242, 254, 0.2), transparent);
+            transition: left 0.6s ease;
+        }
+        
+        .top-link:hover::before {
+            left: 100%;
+        }
+        
+        .top-link:hover {
+            color: #fff;
+            border-color: var(--primary-color);
+            box-shadow: 0 6px 24px rgba(0, 242, 254, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .cumulative-users {
+            color: #fff;
+            font-size: 1.1rem;
+            margin-right: 20px;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 8px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* 特色功能卡片 */
+        .features-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            padding: 60px 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+            margin-top: 40px;
+        }
+        
+        .feature-card {
+            background: rgba(26, 26, 26, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            text-align: center;
+            animation: slideUp 1s ease-out;
+        }
+        
+        .feature-card:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .feature-card:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 12px 48px rgba(0, 242, 254, 0.3);
+            border-color: var(--primary-color);
+        }
+        
+        .feature-icon {
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .feature-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+        
+        .feature-desc {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        
+        @media (max-width: 768px) {
+            .banner-container {
+                height: 200px;
+            }
+            
+            .index-center-box {
+                margin-top: -60px;
+                padding: 0 20px;
+            }
+            
+            .index-title {
+                font-size: 2rem;
+                text-align: center;
+            }
+            
+            .index-desc {
+                font-size: 1.1rem;
+                padding: 0 20px;
+            }
+            
+            .virtual-scene-btn {
+                font-size: 1.2rem;
+                padding: 16px 32px;
+            }
+            
+            .top-bar {
+                right: 10px;
+                left: 10px;
+                top: 10px;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            
+            .search-form {
+                order: 3;
+                flex: 1;
+                min-width: 200px;
+            }
+            
+            .search-form input {
+                min-width: 150px;
+                font-size: 0.9rem;
+            }
+            
+            .top-links {
+                display: none;
+            }
+            
+            .features-section {
+                padding: 40px 20px;
+                gap: 20px;
+            }
+            
+            .feature-card {
+                padding: 20px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .index-title {
+                font-size: 1.8rem;
+            }
+            
+            .index-desc {
+                font-size: 1rem;
+            }
+            
+            .virtual-scene-btn {
+                font-size: 1.1rem;
+                padding: 14px 28px;
+            }
+            
+            .top-bar {
+                gap: 8px;
+            }
+            
+            .search-form input {
+                min-width: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="flash-message {{ category }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        <script>
+            setTimeout(function() {
+                document.querySelectorAll('.flash-message').forEach(function(el) {
+                    el.style.opacity = '0';
+                    el.style.transition = 'opacity 0.3s, transform 0.3s';
+                    el.style.transform = 'translateY(-20px) translateX(-50%)';
+                    setTimeout(function() { el.remove(); }, 300);
+                });
+            }, 3000);
+        </script>
+        {% endif %}
+    {% endwith %}
+    
+    <div class="banner-container">
+        <div class="banner-overlay"></div>
+        <img src="{{ url_for('static', filename='img/banner.jpg') }}" alt="Banner" class="banner-img">
+    </div>
+    
+    <div class="app-container">
+        <div class="top-bar">
+            <div class="cumulative-users">
+                累计浏览用户: {{ cumulative_users }}
+            </div>
+            <div class="top-links">
+                <a href="/about" class="top-link">关于我们</a>
+                <a href="/help" class="top-link">帮助中心</a>
+                <a href="/contact" class="top-link">联系我们</a>
+                <a href="/terms" class="top-link">服务条款</a>
+            </div>
+            <form action="/search" method="get" class="search-form">
+                <input type="text" name="q" placeholder="搜索内容..." required>
+                <button type="submit"><i class="fas fa-search"></i></button>
+            </form>
+            {% if username %}
+                <!-- 欢迎语：点击直接进入个人资料 -->
+                <a href="/profile" class="user-chip" title="查看 / 编辑个人资料">
+                    <i class="fas fa-user-circle"></i>
+                    <span>{{ nickname or username }}</span>
+                    {% if is_admin %}<em class="user-chip-badge">管理员</em>{% endif %}
+                </a>
+                <a href="/profile" class="login-btn profile-btn" title="个人资料">
+                    <i class="fas fa-id-card"></i> 个人资料
+                </a>
+                {% if is_admin %}
+                <a href="/admin" class="login-btn" style="background: rgba(74, 74, 74, 0.8);">管理页面</a>
+                <a href="/dashboard" class="login-btn" style="background: rgba(74, 74, 74, 0.8);">仪表盘</a>
+                {% endif %}
+                <a href="/logout" class="login-btn" style="background: linear-gradient(45deg, #ff4757, #ff6b81);"><i class="fas fa-sign-out-alt"></i> 登出</a>
+            {% else %}
+                <a href="/login" class="login-btn"><i class="fas fa-user"></i> 登录</a>
+            {% endif %}
+        </div>
+        
+        <div class="index-center-box">
+            <img src="{{ url_for('static', filename='img/logo.jpg') }}" alt="LOGO" class="index-logo">
+            <div class="index-title">欢迎进入沉浸式智能体验系统</div>
+            <div class="index-desc">
+                体验虚拟场景、AI互动与场景探索，开启未来生活新方式！<br>
+                点击下方按钮，立即进入3D虚拟世界。
+            </div>
+            <a href="/detail_page" class="virtual-scene-btn">
+                <i class="fas fa-vr-cardboard"></i>
+                <span>进入虚拟场景</span>
+            </a>
+        </div>
+        
+        <!-- 特色功能区域 -->
+        <div class="features-section">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-vr-cardboard"></i></div>
+                <div class="feature-title">3D虚拟场景</div>
+                <div class="feature-desc">
+                    体验身临其境的3D虚拟场景，包括城市场景、自然场景和太空场景，感受沉浸式视觉效果。
+                </div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-robot"></i></div>
+                <div class="feature-title">AI智能助手</div>
+                <div class="feature-desc">
+                    与AI助手互动，获取场景信息、技术支持和个性化推荐，提升您的体验。
+                </div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-search"></i></div>
+                <div class="feature-title">智能搜索</div>
+                <div class="feature-desc">
+                    快速搜索场景、用户和功能，智能匹配您的需求，提供精准的搜索结果。
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Service Worker注册 -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('{{ url_for("static", filename="sw.js") }}')
+                    .then((registration) => {
+                        console.log('Service Worker 注册成功:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.log('Service Worker 注册失败:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI互动</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <!-- PWA支持 -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="theme-color" content="#00f2fe">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="智能体验">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo.jpg') }}">
+    <style>
+        body { background: #10131a; color: #fff; font-family: '微软雅黑', sans-serif; margin:0; overflow:hidden; }
+        .container { max-width: 600px; margin: 40px auto; background: #181c25; border-radius: 12px; box-shadow: 0 2px 12px #0008; padding: 32px; position: relative; z-index: 2; }
+        .ai-title { font-size: 2rem; margin-bottom: 16px; }
+        .ai-desc { color: #7ecfff; margin-bottom: 24px; }
+        .chat-history { height: 260px; overflow-y: auto; background: #222733; border-radius: 8px; padding: 16px; margin-bottom: 18px; }
+        .chat-msg { margin-bottom: 12px; }
+        .chat-msg.user { text-align: right; color: #7ecfff; }
+        .chat-msg.ai { text-align: left; color: #aaffaa; }
+        .chat-input-area { display: flex; gap: 8px; }
+        .chat-input { flex: 1; padding: 8px; border-radius: 6px; border: none; }
+        .chat-send { background: #7ecfff; color: #181c25; border: none; border-radius: 6px; padding: 8px 18px; cursor: pointer; }
+        /* 代码流背景层样式 */
+        #code-rain-bg { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <canvas id="code-rain-bg"></canvas>
+    <div class="container">
+        <div class="ai-title">AI互动</div>
+        <div class="ai-desc">欢迎来到AI互动区，您可以与AI助手进行对话，获取帮助与建议。</div>
+        <div class="chat-history" id="chatHistory">
+            <!-- 历史消息将在这里显示 -->
+        </div>
+        <form class="chat-input-area" onsubmit="sendMsg(event)">
+            <input class="chat-input" id="chatInput" type="text" placeholder="请输入您的问题..." autocomplete="off" required />
+            <button class="chat-send" type="submit">发送</button>
+        </form>
+    </div>
+    <script>
+        // 绿色代码流背景动画
+        const canvas = document.getElementById('code-rain-bg');
+        const ctx = canvas.getContext('2d');
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+        const fontSize = 18;
+        const columns = Math.floor(width / fontSize);
+        const codeChars = '01ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+        const drops = Array(columns).fill(1);
+        function draw() {
+            ctx.fillStyle = 'rgba(16,19,26,0.15)';
+            ctx.fillRect(0, 0, width, height);
+            ctx.font = fontSize + 'px monospace';
+            ctx.fillStyle = '#00ff66';
+            for (let i = 0; i < columns; i++) {
+                const text = codeChars[Math.floor(Math.random() * codeChars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(draw, 40);
+        window.addEventListener('resize', () => {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        });
+        // 简单的前端消息展示逻辑
+        async function sendMsg(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const history = document.getElementById('chatHistory');
+            if (input.value.trim() === '') return;
+            const userMsg = document.createElement('div');
+            userMsg.className = 'chat-msg user';
+            userMsg.textContent = input.value;
+            history.appendChild(userMsg);
+            const question = input.value;
+            input.value = '';
+            history.scrollTop = history.scrollHeight;
+            const aiMsg = document.createElement('div');
+            aiMsg.className = 'chat-msg ai';
+            aiMsg.textContent = 'AI助手：思考中...';
+            history.appendChild(aiMsg);
+            history.scrollTop = history.scrollHeight;
+            try {
+                const resp = await fetch('/ask_ai', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+                const data = await resp.json();
+                aiMsg.textContent = 'AI助手：' + data.answer;
+                history.scrollTop = history.scrollHeight;
+            } catch {
+                aiMsg.textContent = 'AI助手：AI服务暂时不可用，请稍后再试';
+            }
+        }
+    </script>
+    <!-- Service Worker注册 -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('{{ url_for("static", filename="sw.js") }}')
+                    .then((registration) => {
+                        console.log('Service Worker 注册成功:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.log('Service Worker 注册失败:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html> 

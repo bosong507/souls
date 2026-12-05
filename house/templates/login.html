@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户登录 / 注册</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}">
+    <!-- PWA支持 -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="theme-color" content="#00f2fe">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="智能体验">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo.jpg') }}">
+    <style>
+        /* 背景动画 */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(0, 242, 254, 0.1) 0%, transparent 70%);
+            animation: pulse 8s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.3; }
+            50% { transform: scale(1.1); opacity: 0.5; }
+        }
+
+        /* 允许页面正常滚动：内容超出视口时用 justify-content 而非 align-items，
+           避免 flex 居中导致顶部被裁掉、无法滚动到注册按钮 */
+        html, body {
+            height: auto;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;      /* 内容不超高时垂直居中 */
+            justify-content: center;
+            padding: 24px 16px;
+            box-sizing: border-box;
+        }
+
+        /* 内容高于视口时，改用 flex-start，保证能从上往下完整滚动 */
+        @media (max-height: 900px) {
+            .auth-container { align-items: flex-start; }
+        }
+
+        .auth-box {
+            width: 100%;
+            max-width: 520px;
+            background: rgba(20, 20, 30, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 242, 254, 0.2);
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.5s ease;
+            margin: auto 0;           /* 配合 flex-start 保持上下留白 */
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .auth-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 20px;
+        }
+
+        .auth-title i {
+            color: #00f2fe;
+            font-size: 26px;
+        }
+
+        /* 登录 / 注册 标签页 */
+        .auth-tabs {
+            display: flex;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 5px;
+            margin-bottom: 24px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border: none;
+            background: transparent;
+            color: #9aa4b2;
+            font-size: 15px;
+            font-weight: 500;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .auth-tab.active {
+            background: linear-gradient(135deg, #00f2fe, #4facfe);
+            color: #08121a;
+            font-weight: 600;
+        }
+
+        .auth-pane { display: none; }
+        .auth-pane.active { display: block; animation: fadeIn 0.3s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            position: relative;
+            margin-bottom: 14px;
+        }
+
+        .form-group > i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #00f2fe;
+            opacity: 0.75;
+            font-size: 15px;
+            pointer-events: none;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 13px 14px 13px 42px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.25s ease;
+            box-sizing: border-box;
+        }
+
+        .form-group select {
+            appearance: none;
+            cursor: pointer;
+        }
+
+        .form-group select option {
+            background: #16161f;
+            color: #fff;
+        }
+
+        .form-group input::placeholder { color: #6b7280; }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #00f2fe;
+            background: rgba(0, 242, 254, 0.07);
+            box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.12);
+        }
+
+        /* 两列布局（用于地区等成对字段） */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .form-row .form-group { margin-bottom: 14px; }
+
+        .field-hint {
+            font-size: 12px;
+            color: #7b8794;
+            margin: -8px 0 12px 4px;
+        }
+
+        .section-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #00f2fe;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin: 18px 0 12px;
+            opacity: 0.9;
+        }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.35), transparent);
+        }
+
+        /* 密码强度条 */
+        .pwd-strength {
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: -6px 0 12px;
+            overflow: hidden;
+        }
+
+        .pwd-strength-bar {
+            height: 100%;
+            width: 0;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .pwd-strength-text {
+            font-size: 12px;
+            margin: -8px 0 12px 4px;
+            color: #7b8794;
+        }
+
+        /* 协议勾选 */
+        .agree-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            margin: 6px 0 18px;
+            font-size: 13px;
+            color: #9aa4b2;
+            line-height: 1.5;
+        }
+
+        .agree-row input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            margin-top: 2px;
+            accent-color: #00f2fe;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .agree-row a { color: #00f2fe; text-decoration: none; }
+        .agree-row a:hover { text-decoration: underline; }
+
+        .form-actions { margin-top: 4px; }
+
+        .form-actions button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #00f2fe, #4facfe);
+            color: #08121a;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .form-actions button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(0, 242, 254, 0.3);
+        }
+
+        .form-actions button:active { transform: scale(0.99); }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 14px;
+        }
+
+        .auth-footer a { color: #00f2fe; text-decoration: none; }
+        .auth-footer a:hover { text-decoration: underline; }
+
+        .flash-messages { margin-bottom: 18px; }
+
+        .flash-message {
+            padding: 11px 14px;
+            border-radius: 9px;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .flash-message.success {
+            background: rgba(52, 211, 153, 0.14);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            color: #6ee7b7;
+        }
+
+        .flash-message.error {
+            background: rgba(248, 113, 113, 0.14);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            color: #fca5a5;
+        }
+
+        .flash-message.info {
+            background: rgba(96, 165, 250, 0.14);
+            border: 1px solid rgba(96, 165, 250, 0.35);
+            color: #93c5fd;
+        }
+
+        @media (max-width: 560px) {
+            .auth-box { padding: 24px 18px; }
+            .auth-title { font-size: 19px; }
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <div class="auth-container">
+        <div class="auth-box">
+            <div class="auth-title">
+                <i class="fas fa-user-circle"></i>
+                <span id="auth-title-text">用户登录</span>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+                <script>
+                    setTimeout(function() {
+                        document.querySelectorAll('.flash-message').forEach(function(el) {
+                            el.style.opacity = '0';
+                            el.style.transition = 'opacity 0.3s, transform 0.3s';
+                            el.style.transform = 'translateY(-20px)';
+                            setTimeout(function() { el.remove(); }, 300);
+                        });
+                    }, 4000);
+                </script>
+                {% endif %}
+            {% endwith %}
+
+            <!-- 标签切换 -->
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab active" data-pane="login">
+                    <i class="fas fa-sign-in-alt"></i> 登录
+                </button>
+                <button type="button" class="auth-tab" data-pane="register">
+                    <i class="fas fa-user-plus"></i> 注册
+                </button>
+            </div>
+
+            <!-- ==================== 登录面板 ==================== -->
+            <div class="auth-pane active" id="pane-login">
+                <form action="/login" method="post" id="login-form">
+                    <input type="hidden" name="action" value="login">
+
+                    <div class="form-group">
+                        <i class="fas fa-user"></i>
+                        <input type="text" name="username" placeholder="用户名 / 邮箱 / 手机号"
+                               autocomplete="username" required>
+                    </div>
+
+                    <div class="form-group">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" name="password" id="login-password"
+                               placeholder="密码" autocomplete="current-password" required>
+                    </div>
+
+                    <div class="agree-row" style="margin-bottom:14px;">
+                        <input type="checkbox" id="remember-me" checked>
+                        <label for="remember-me" style="cursor:pointer;">记住我</label>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit"><i class="fas fa-sign-in-alt"></i> 登 录</button>
+                    </div>
+
+                    <div class="auth-footer">
+                        <a href="/">返回首页</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- ==================== 注册面板 ==================== -->
+            <div class="auth-pane" id="pane-register">
+                <form action="/login" method="post" id="register-form">
+                    <input type="hidden" name="action" value="register">
+
+                    <div class="section-label"><i class="fas fa-key"></i> 账号信息</div>
+
+                    <div class="form-group">
+                        <i class="fas fa-user"></i>
+                        <input type="text" name="username" id="reg-username"
+                               placeholder="用户名（2-20位，支持中文/字母/数字/下划线）"
+                               autocomplete="username" required>
+                    </div>
+                    <div class="field-hint">用于登录；注册后可在「个人资料」中修改</div>
+
+                    <div class="form-group">
+                        <i class="fas fa-user-tag"></i>
+                        <input type="text" name="nickname" id="reg-nickname"
+                               placeholder="昵称（选填，默认与用户名相同）">
+                    </div>
+
+                    <div class="form-group">
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" name="email" id="reg-email"
+                               placeholder="电子邮箱" autocomplete="email" required>
+                    </div>
+
+                    <div class="form-group">
+                        <i class="fas fa-mobile-alt"></i>
+                        <input type="tel" name="phone" id="reg-phone"
+                               placeholder="手机号（选填，11位）" maxlength="11">
+                    </div>
+
+                    <div class="form-group">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" name="password" id="reg-password"
+                               placeholder="密码（至少8位，含字母和数字）"
+                               autocomplete="new-password" required>
+                    </div>
+                    <div class="pwd-strength"><div class="pwd-strength-bar" id="pwd-bar"></div></div>
+                    <div class="pwd-strength-text" id="pwd-text">密码强度：未输入</div>
+
+                    <div class="form-group">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" name="password2" id="reg-password2"
+                               placeholder="确认密码" autocomplete="new-password" required>
+                    </div>
+
+                    <div class="section-label"><i class="fas fa-id-card"></i> 个人资料（选填）</div>
+
+                    <div class="form-group">
+                        <i class="fas fa-signature"></i>
+                        <input type="text" name="real_name" id="reg-realname"
+                               placeholder="真实姓名" maxlength="50">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <i class="fas fa-venus-mars"></i>
+                            <select name="gender" id="reg-gender">
+                                <option value="secret">性别保密</option>
+                                <option value="male">男</option>
+                                <option value="female">女</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <i class="fas fa-birthday-cake"></i>
+                            <input type="date" name="birthday" id="reg-birthday"
+                                   max="{{ today }}" title="出生日期">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <select name="province" id="reg-province">
+                                <option value="">所在省份</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <i class="fas fa-city"></i>
+                            <select name="city" id="reg-city">
+                                <option value="">所在城市</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <i class="fas fa-comment-dots"></i>
+                        <input type="text" name="remark" id="reg-remark"
+                               placeholder="个性签名 / 备注（选填）" maxlength="100">
+                    </div>
+
+                    <div class="agree-row">
+                        <input type="checkbox" name="agree" id="reg-agree" value="1" required>
+                        <label for="reg-agree" style="cursor:pointer;">
+                            我已阅读并同意
+                            <a href="/terms" target="_blank">《用户服务协议》</a>
+                            和
+                            <a href="/terms" target="_blank">《隐私政策》</a>
+                        </label>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit"><i class="fas fa-user-plus"></i> 注 册</button>
+                    </div>
+
+                    <div class="auth-footer">
+                        <a href="/">返回首页</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Service Worker注册 -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('{{ url_for("static", filename="sw.js") }}')
+                    .then((registration) => {
+                        console.log('Service Worker 注册成功:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.log('Service Worker 注册失败:', error);
+                    });
+            });
+        }
+    </script>
+
+    <script>
+        // ---------- 标签页切换 ----------
+        const tabs = document.querySelectorAll('.auth-tab');
+        const panes = document.querySelectorAll('.auth-pane');
+        const titleText = document.getElementById('auth-title-text');
+
+        function switchPane(name) {
+            tabs.forEach(t => t.classList.toggle('active', t.dataset.pane === name));
+            panes.forEach(p => p.classList.toggle('active', p.id === 'pane-' + name));
+            titleText.textContent = name === 'login' ? '用户登录' : '用户注册';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        tabs.forEach(t => t.addEventListener('click', () => switchPane(t.dataset.pane)));
+
+        // 后端要求切换面板时（如注册失败），自动回到注册页
+        {% if active_tab %}
+        switchPane('{{ active_tab }}');
+        {% endif %}
+
+        // ---------- 省份 / 城市 联动 ----------
+        const REGIONS = {
+            '北京市': ['东城区','西城区','朝阳区','海淀区','丰台区','石景山区','通州区','昌平区','大兴区','顺义区'],
+            '上海市': ['黄浦区','徐汇区','长宁区','静安区','普陀区','虹口区','杨浦区','浦东新区','闵行区','宝山区'],
+            '广东省': ['广州市','深圳市','珠海市','佛山市','东莞市','中山市','惠州市','汕头市','江门市','湛江市'],
+            '浙江省': ['杭州市','宁波市','温州市','嘉兴市','湖州市','绍兴市','金华市','台州市','丽水市','衢州市'],
+            '江苏省': ['南京市','苏州市','无锡市','常州市','南通市','徐州市','扬州市','盐城市','泰州市','镇江市'],
+            '四川省': ['成都市','绵阳市','德阳市','南充市','宜宾市','泸州市','乐山市','达州市','自贡市','内江市'],
+            '湖北省': ['武汉市','宜昌市','襄阳市','荆州市','黄石市','十堰市','孝感市','黄冈市','咸宁市','随州市'],
+            '陕西省': ['西安市','宝鸡市','咸阳市','渭南市','延安市','汉中市','榆林市','安康市','商洛市','铜川市'],
+            '山东省': ['济南市','青岛市','烟台市','潍坊市','淄博市','济宁市','临沂市','泰安市','威海市','日照市'],
+            '福建省': ['福州市','厦门市','泉州市','漳州市','莆田市','三明市','南平市','龙岩市','宁德市'],
+            '河南省': ['郑州市','洛阳市','开封市','南阳市','新乡市','安阳市','商丘市','信阳市','周口市','许昌市'],
+            '湖南省': ['长沙市','株洲市','湘潭市','衡阳市','岳阳市','常德市','郴州市','邵阳市','益阳市','永州市'],
+            '重庆市': ['渝中区','江北区','沙坪坝区','九龙坡区','南岸区','渝北区','巴南区','北碚区','大渡口区'],
+            '天津市': ['和平区','河东区','河西区','南开区','河北区','红桥区','滨海新区','东丽区','西青区','津南区'],
+            '辽宁省': ['沈阳市','大连市','鞍山市','抚顺市','本溪市','丹东市','锦州市','营口市','盘锦市'],
+            '安徽省': ['合肥市','芜湖市','蚌埠市','淮南市','马鞍山市','安庆市','滁州市','阜阳市','宿州市'],
+            '河北省': ['石家庄市','唐山市','保定市','邯郸市','邢台市','廊坊市','沧州市','承德市','张家口市'],
+            '江西省': ['南昌市','赣州市','九江市','上饶市','宜春市','吉安市','抚州市','景德镇市','萍乡市'],
+            '云南省': ['昆明市','曲靖市','玉溪市','大理市','丽江市','红河州','文山州','楚雄州','保山市'],
+            '广西壮族自治区': ['南宁市','柳州市','桂林市','梧州市','北海市','玉林市','钦州市','贵港市','百色市']
+        };
+
+        const provSel = document.getElementById('reg-province');
+        const citySel = document.getElementById('reg-city');
+        const oldProv = "{{ form_province or '' }}";
+        const oldCity = "{{ form_city or '' }}";
+
+        Object.keys(REGIONS).sort().forEach(p => {
+            const o = document.createElement('option');
+            o.value = p; o.textContent = p;
+            if (p === oldProv) o.selected = true;
+            provSel.appendChild(o);
+        });
+
+        function fillCities() {
+            const list = REGIONS[provSel.value] || [];
+            citySel.innerHTML = '<option value="">所在城市</option>';
+            list.forEach(c => {
+                const o = document.createElement('option');
+                o.value = c; o.textContent = c;
+                if (c === oldCity) o.selected = true;
+                citySel.appendChild(o);
+            });
+            citySel.disabled = list.length === 0;
+        }
+        provSel.addEventListener('change', fillCities);
+        fillCities();
+
+        // ---------- 密码强度 ----------
+        const pwd = document.getElementById('reg-password');
+        const bar = document.getElementById('pwd-bar');
+        const txt = document.getElementById('pwd-text');
+
+        pwd.addEventListener('input', function () {
+            const v = this.value;
+            let score = 0;
+            if (v.length >= 8) score++;
+            if (v.length >= 12) score++;
+            if (/[a-z]/.test(v) && /[A-Z]/.test(v)) score++;
+            else if (/[a-zA-Z]/.test(v)) score += 0.5;
+            if (/\d/.test(v)) score++;
+            if (/[^A-Za-z0-9]/.test(v)) score++;
+
+            let w = 0, color = '#6b7280', label = '未输入';
+            if (!v) { w = 0; label = '密码强度：未输入'; }
+            else if (score < 2) { w = 25; color = '#f87171'; label = '密码强度：弱'; }
+            else if (score < 3) { w = 50; color = '#fbbf24'; label = '密码强度：中'; }
+            else if (score < 4.5) { w = 75; color = '#34d399'; label = '密码强度：强'; }
+            else { w = 100; color = '#00f2fe'; label = '密码强度：很强'; }
+
+            bar.style.width = w + '%';
+            bar.style.background = color;
+            txt.textContent = label;
+            txt.style.color = color;
+        });
+
+        // ---------- 表单校验 ----------
+        document.getElementById('register-form').addEventListener('submit', function (e) {
+            const username = document.getElementById('reg-username').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const p1 = document.getElementById('reg-password').value;
+            const p2 = document.getElementById('reg-password2').value;
+            const agree = document.getElementById('reg-agree').checked;
+
+            // 用户名：2-20 位，支持中文/字母/数字/下划线
+            if (!/^[\u4e00-\u9fa5A-Za-z0-9_]{2,20}$/.test(username)) {
+                e.preventDefault();
+                alert('用户名需为 2-20 位中文、字母、数字或下划线');
+                return false;
+            }
+            // 邮箱
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                e.preventDefault();
+                alert('请输入有效的邮箱地址');
+                return false;
+            }
+            // 手机号（选填）
+            if (phone && !/^1[3-9]\d{9}$/.test(phone)) {
+                e.preventDefault();
+                alert('请输入有效的 11 位手机号');
+                return false;
+            }
+            // 密码：≥8 位且含字母和数字
+            if (p1.length < 8 || !/[A-Za-z]/.test(p1) || !/\d/.test(p1)) {
+                e.preventDefault();
+                alert('密码至少 8 位，且需同时包含字母和数字');
+                return false;
+            }
+            // 两次密码一致
+            if (p1 !== p2) {
+                e.preventDefault();
+                alert('两次输入的密码不一致');
+                return false;
+            }
+            // 协议
+            if (!agree) {
+                e.preventDefault();
+                alert('请先阅读并同意用户服务协议和隐私政策');
+                return false;
+            }
+            return true;
+        });
+
+        // 登录表单基础校验
+        document.getElementById('login-form').addEventListener('submit', function (e) {
+            const u = this.querySelector('input[name="username"]').value.trim();
+            const p = this.querySelector('input[name="password"]').value;
+            if (!u || !p) {
+                e.preventDefault();
+                alert('用户名和密码不能为空');
+                return false;
+            }
+            return true;
+        });
+
+        // 输入框聚焦效果
+        document.querySelectorAll('.form-group input, .form-group select').forEach(input => {
+            input.addEventListener('focus', function () {
+                this.parentElement.style.transform = 'scale(1.01)';
+                this.parentElement.style.transition = 'transform 0.25s ease';
+            });
+            input.addEventListener('blur', function () {
+                this.parentElement.style.transform = 'scale(1)';
+            });
+        });
+    </script>
+</body>
+</html>

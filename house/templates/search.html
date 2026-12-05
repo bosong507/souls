@@ -1,0 +1,582 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>搜索</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}">
+    <!-- PWA支持 -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="theme-color" content="#00f2fe">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="智能体验">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo.jpg') }}">
+    <style>
+        /* 背景动画 */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);
+        }
+        
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(0, 242, 254, 0.1) 0%, transparent 70%);
+            animation: pulse 8s ease-in-out infinite;
+        }
+        
+        .search-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .search-header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: slideDown 1s ease-out;
+        }
+        
+        .search-title {
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            text-shadow: 0 2px 8px rgba(0, 242, 254, 0.3);
+        }
+        
+        .search-title i {
+            font-size: 3rem;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .search-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+        
+        .search-form {
+            display: flex;
+            gap: 10px;
+            max-width: 600px;
+            width: 100%;
+            animation: fadeIn 1s ease-out 0.3s both;
+        }
+        
+        .search-form input {
+            flex: 1;
+            padding: 16px 20px;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        }
+        
+        .search-form input::placeholder {
+            color: var(--text-secondary);
+        }
+        
+        .search-form input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.02);
+        }
+        
+        .search-form button {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 16px 30px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(0, 242, 254, 0.3);
+        }
+        
+        .search-form button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.6s ease;
+        }
+        
+        .search-form button:hover::before {
+            left: 100%;
+        }
+        
+        .search-form button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0, 242, 254, 0.4);
+        }
+        
+        .search-form button:active {
+            transform: scale(0.98);
+        }
+        
+        .search-result {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            max-width: 800px;
+            width: 100%;
+            margin-top: 40px;
+            animation: slideUp 1s ease-out 0.6s both;
+        }
+        
+        .search-result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .search-result-title {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .search-result-count {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .result-section {
+            margin-bottom: 30px;
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        .result-section h4 {
+            color: var(--secondary-color);
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .result-section h4 i {
+            font-size: 1.1rem;
+        }
+        
+        .scene-list {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .scene-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .scene-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 24px rgba(0, 242, 254, 0.15);
+            border-color: var(--primary-color);
+        }
+        
+        .scene-info {
+            flex: 1;
+        }
+        
+        .scene-info-title {
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .scene-info-desc {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+        
+        .scene-open-btn {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: #fff;
+            border: none;
+            border-radius: 25px;
+            padding: 10px 20px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .scene-open-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.6s ease;
+        }
+        
+        .scene-open-btn:hover::before {
+            left: 100%;
+        }
+        
+        .scene-open-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 16px rgba(0, 242, 254, 0.3);
+        }
+        
+        .user-list {
+            display: grid;
+            gap: 12px;
+        }
+        
+        .user-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .user-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.15);
+            border-color: var(--primary-color);
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .user-name {
+            color: var(--text-primary);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .user-email {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+            animation: fadeIn 1s ease-out;
+        }
+        
+        .no-results i {
+            font-size: 4rem;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .no-results h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .no-results p {
+            font-size: 1.1rem;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .search-container {
+                padding: 20px;
+            }
+            
+            .search-title {
+                font-size: 2rem;
+            }
+            
+            .search-title i {
+                font-size: 2rem;
+            }
+            
+            .search-subtitle {
+                font-size: 1rem;
+            }
+            
+            .search-form {
+                flex-direction: column;
+                gap: 12px;
+            }
+            
+            .search-form input {
+                padding: 14px 18px;
+                font-size: 1rem;
+            }
+            
+            .search-form button {
+                padding: 14px 24px;
+                font-size: 1rem;
+            }
+            
+            .search-result {
+                margin-top: 30px;
+            }
+            
+            .search-result-title {
+                font-size: 1.3rem;
+            }
+            
+            .scene-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+                padding: 16px;
+            }
+            
+            .scene-open-btn {
+                align-self: flex-start;
+                padding: 8px 16px;
+                font-size: 0.9rem;
+            }
+            
+            .user-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+                padding: 14px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .search-title {
+                font-size: 1.8rem;
+            }
+            
+            .search-subtitle {
+                font-size: 0.9rem;
+            }
+            
+            .search-form input {
+                padding: 12px 16px;
+                font-size: 0.9rem;
+            }
+            
+            .search-form button {
+                padding: 12px 20px;
+                font-size: 0.9rem;
+            }
+            
+            .scene-info-title {
+                font-size: 1.1rem;
+            }
+            
+            .scene-info-desc {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    
+    <div class="search-container">
+        <div class="search-header">
+            <div class="search-title">
+                <i class="fas fa-search"></i>
+                <span>搜索</span>
+            </div>
+            <div class="search-subtitle">
+                探索智能体验系统的功能和内容
+            </div>
+            
+            <form class="search-form" action="/search" method="get">
+                <input type="text" name="q" placeholder="请输入搜索内容..." required value="{{ query or '' }}">
+                <button type="submit">
+                    <i class="fas fa-search"></i> 搜索
+                </button>
+            </form>
+        </div>
+        
+        {% if query %}
+        <div class="search-result">
+            <div class="search-result-header">
+                <div class="search-result-title">
+                    搜索结果：{{ query }}
+                </div>
+                {% if results %}
+                <div class="search-result-count">
+                    {% set total_results = (results.scenes|length or 0) + (results.users|length or 0) + (results.user_info|length or 0) %}
+                    共找到 {{ total_results }} 个结果
+                </div>
+                {% endif %}
+            </div>
+            
+            {% if results %}
+                {% if results.scenes %}
+                <div class="result-section">
+                    <h4>
+                        <i class="fas fa-layer-group"></i>
+                        场景与功能 ({{ results.scenes|length }})
+                    </h4>
+                    <div class="scene-list">
+                        {% for scene in results.scenes %}
+                        <div class="scene-item">
+                            <div class="scene-info">
+                                <div class="scene-info-title">{{ scene.title }}</div>
+                                <div class="scene-info-desc">{{ scene.desc }}</div>
+                            </div>
+                            <a class="scene-open-btn" href="{{ scene.url }}">立即打开</a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if results.users %}
+                <div class="result-section">
+                    <h4>
+                        <i class="fas fa-users"></i>
+                        已注册用户 ({{ results.users|length }})
+                    </h4>
+                    <div class="user-list">
+                        {% for user in results.users %}
+                        <div class="user-item">
+                            <div class="user-info">
+                                <div class="user-name">{{ user.username }}</div>
+                                <div class="user-email">{{ user.email }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if results.user_info %}
+                <div class="result-section">
+                    <h4>
+                        <i class="fas fa-user"></i>
+                        用户信息 ({{ results.user_info|length }})
+                    </h4>
+                    <div class="user-list">
+                        {% for user in results.user_info %}
+                        <div class="user-item">
+                            <div class="user-info">
+                                <div class="user-name">{{ user.username }}</div>
+                                <div class="user-email">{{ user.email }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if (not results.users and not results.user_info) and not results.scenes %}
+                <div class="no-results">
+                    <i class="fas fa-search"></i>
+                    <h3>未找到相关结果</h3>
+                    <p>请尝试使用其他关键词进行搜索</p>
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="no-results">
+                    <i class="fas fa-search"></i>
+                    <h3>请输入搜索关键词</h3>
+                    <p>在上方输入框中输入您要搜索的内容</p>
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Service Worker注册 -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('{{ url_for("static", filename="sw.js") }}')
+                    .then((registration) => {
+                        console.log('Service Worker 注册成功:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.log('Service Worker 注册失败:', error);
+                    });
+            });
+        }
+    </script>
+    
+    <!-- 搜索表单交互 -->
+    <script>
+        document.querySelector('.search-form input').addEventListener('focus', function() {
+            this.parentElement.style.transform = 'scale(1.02)';
+            this.parentElement.style.transition = 'transform 0.3s ease';
+        });
+        
+        document.querySelector('.search-form input').addEventListener('blur', function() {
+            this.parentElement.style.transform = 'scale(1)';
+        });
+        
+        // 搜索建议功能（模拟）
+        const searchInput = document.querySelector('.search-form input');
+        const searchSuggestions = [
+            '智能家居', '3D场景', 'AI助手', '用户管理', '数据统计'
+        ];
+        
+        searchInput.addEventListener('input', function() {
+            const value = this.value.trim();
+            if (value.length > 1) {
+                // 这里可以添加实时搜索建议功能
+                console.log('搜索建议:', searchSuggestions.filter(s => s.includes(value)));
+            }
+        });
+        
+        // 回车键提交搜索
+        searchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                this.form.submit();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>基础场景</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}">
+    <!-- PWA支持 -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="theme-color" content="#00f2fe">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="智能体验">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo.jpg') }}">
+</head>
+<body>
+    <div class="app-container">
+        <div id="scene-container"></div>
+        <nav class="main-nav">
+            <div class="nav-item active" onclick="window.location.href='/detail_page'" style="cursor:pointer;">
+                <i class="fas fa-vr-cardboard"></i>
+                <span>虚拟场景</span>
+            </div>
+            <div class="nav-item" onclick="window.location.href='/ai_interaction'" style="cursor:pointer;">
+                <i class="fas fa-brain"></i>
+                <span>AI互动</span>
+            </div>
+            <div class="nav-item" onclick="window.location.href='/scene_explore'" style="cursor:pointer;">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>场景探索</span>
+            </div>
+        </nav>
+        <div class="scene-panel">
+            <div class="panel-header">
+                <h2>场景控制</h2>
+                <span class="scene-status" id="network-status">
+                    <i class="fas fa-circle"></i>
+                    <span>检测中...</span>
+                </span>
+            </div>
+            <div class="control-grid">
+                <div class="control-card active" onclick="window.location.href='/detail_page'">
+                    <i class="fas fa-cube"></i>
+                    <span>基础场景</span>
+                </div>
+                <div class="control-card" onclick="window.location.href='/city_scene'">
+                    <i class="fas fa-city"></i>
+                    <span>城市场景</span>
+                </div>
+                <div class="control-card" onclick="window.location.href='/nature_scene'">
+                    <i class="fas fa-mountain"></i>
+                    <span>自然场景</span>
+                </div>
+                <div class="control-card" onclick="window.location.href='/space_scene'">
+                    <i class="fas fa-space-shuttle"></i>
+                    <span>太空场景</span>
+                </div>
+            </div>
+        </div>
+        <div class="ai-assistant" id="ai-assistant">
+            <div class="ai-header">
+                <i class="fas fa-robot"></i>
+                <span>AI助手</span>
+                <button class="ai-toggle-btn" id="ai-toggle-btn" onclick="toggleAIAssistant()" aria-label="隐藏AI助手">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            </div>
+            <div class="ai-content">
+                <div class="ai-message">
+                    <p>欢迎来到沉浸式体验空间，我可以帮助你：</p>
+                    <ul>
+                        <li>生成自定义3D场景</li>
+                        <li>提供智能场景推荐</li>
+                        <li>优化交互体验</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="ai-input">
+                <input type="text" placeholder="输入你的需求..." id="ai-input-field">
+                <button onclick="sendAIRequest()"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+        <!-- AI助手悬浮显示按钮（仅在移动端，AI助手隐藏时显示） -->
+        <button class="ai-show-btn" id="ai-show-btn" onclick="showAIAssistant()" aria-label="显示AI助手">
+            <i class="fas fa-robot"></i>
+        </button>
+        <div class="scene-info">
+            <div class="info-header">性能监控</div>
+            <div class="info-content">
+                <div class="info-item">
+                    <span class="label">FPS</span>
+                    <span id="fps-counter">60</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">场景物体</span>
+                    <span id="object-counter">2</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">内存占用</span>
+                    <span id="memory-usage">5 MB</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">渲染时间</span>
+                    <span id="render-time">20 ms</span>
+                </div>
+            </div>
+        </div>
+        <div class="quick-actions">
+            <button class="action-btn" id="reset-view">
+                <i class="fas fa-sync-alt"></i>
+                <span>重置视角</span>
+            </button>
+            <button class="action-btn" id="toggle-wireframe">
+                <i class="fas fa-vector-square"></i>
+                <span>线框模式</span>
+            </button>
+            <button class="action-btn" id="take-screenshot">
+                <i class="fas fa-camera"></i>
+                <span>截图</span>
+            </button>
+            <button class="action-btn" id="enter-vr">
+                <i class="fas fa-vr-cardboard"></i>
+                <span>VR模式</span>
+            </button>
+        </div>
+        <div class="loading-overlay" id="loading-overlay">
+            <div class="loader">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>场景加载中...</span>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/network-check.js') }}"></script>
+    <!-- AI助手显示/隐藏控制（全局函数，供onclick调用） -->
+    <script>
+        // AI助手显示/隐藏控制（仅在移动端生效）
+        function toggleAIAssistant() {
+            const aiAssistant = document.getElementById('ai-assistant');
+            const aiShowBtn = document.getElementById('ai-show-btn');
+            const aiToggleBtn = document.getElementById('ai-toggle-btn');
+            
+            if (!aiAssistant || !aiShowBtn || !aiToggleBtn) {
+                console.error('AI助手元素未找到');
+                return;
+            }
+            
+            // 仅在移动端执行
+            if (window.innerWidth <= 768) {
+                aiAssistant.classList.toggle('hidden');
+                if (aiAssistant.classList.contains('hidden')) {
+                    aiShowBtn.classList.add('active');
+                    const icon = aiToggleBtn.querySelector('i');
+                    if (icon) {
+                        icon.className = 'fas fa-chevron-right';
+                    }
+                    aiToggleBtn.setAttribute('aria-label', '显示AI助手');
+                } else {
+                    aiShowBtn.classList.remove('active');
+                    const icon = aiToggleBtn.querySelector('i');
+                    if (icon) {
+                        icon.className = 'fas fa-chevron-left';
+                    }
+                    aiToggleBtn.setAttribute('aria-label', '隐藏AI助手');
+                }
+            }
+        }
+
+        function showAIAssistant() {
+            const aiAssistant = document.getElementById('ai-assistant');
+            const aiShowBtn = document.getElementById('ai-show-btn');
+            const aiToggleBtn = document.getElementById('ai-toggle-btn');
+            
+            if (!aiAssistant || !aiShowBtn || !aiToggleBtn) {
+                console.error('AI助手元素未找到');
+                return;
+            }
+            
+            // 仅在移动端执行
+            if (window.innerWidth <= 768) {
+                aiAssistant.classList.remove('hidden');
+                aiShowBtn.classList.remove('active');
+                const icon = aiToggleBtn.querySelector('i');
+                if (icon) {
+                    icon.className = 'fas fa-chevron-left';
+                }
+                aiToggleBtn.setAttribute('aria-label', '隐藏AI助手');
+            }
+        }
+    </script>
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "{{ url_for('static', filename='vendor/three/three.module.js') }}"
+      }
+    }
+    </script>
+    <script type="module">
+        import Scene3D from '/static/js/scene.js';
+        import '/static/js/script.js';
+        
+        // 初始化3D场景
+        const container = document.getElementById('scene-container');
+        const scene = new Scene3D(container);
+
+        // 网络状态检测
+        const networkStatus = document.getElementById('network-status');
+        const statusIcon = networkStatus.querySelector('i');
+        const statusText = networkStatus.querySelector('span');
+        
+        function updateNetworkStatus(isOnline) {
+            if (isOnline) {
+                statusIcon.className = 'fas fa-circle';
+                statusIcon.style.color = '#2ed573';
+                statusText.textContent = '已连接';
+                networkStatus.style.color = '#2ed573';
+            } else {
+                statusIcon.className = 'fas fa-circle';
+                statusIcon.style.color = '#ff4757';
+                statusText.textContent = '未连接';
+                networkStatus.style.color = '#ff4757';
+            }
+        }
+        
+        // 注册网络状态变化回调
+        networkChecker.onStatusChange(updateNetworkStatus);
+        
+        // 初始检测
+        networkChecker.checkConnection().then(isOnline => {
+            updateNetworkStatus(isOnline);
+        });
+
+        // 性能监控
+        let lastTime = performance.now();
+        const fpsCounter = document.getElementById('fps-counter');
+        const objectCounter = document.getElementById('object-counter');
+        const memoryUsage = document.getElementById('memory-usage');
+        const renderTime = document.getElementById('render-time');
+
+        function updatePerformance() {
+            const currentTime = performance.now();
+            const delta = currentTime - lastTime;
+            // delta 为 0 时（同一毫秒内两帧）避免出现 Infinity
+            const fps = delta > 0 ? Math.round(1000 / delta) : 0;
+            
+            fpsCounter.textContent = fps;
+            objectCounter.textContent = scene.objects ? scene.objects.length : 2;
+            
+            if (performance.memory) {
+                const usedMemory = Math.round(performance.memory.usedJSHeapSize / 1048576);
+                memoryUsage.textContent = `${usedMemory} MB`;
+            }
+            
+            renderTime.textContent = `${Math.round(delta)} ms`;
+            
+            lastTime = currentTime;
+            requestAnimationFrame(updatePerformance);
+        }
+
+        // AI请求函数
+        window.sendAIRequest = function() {
+            const input = document.getElementById('ai-input-field');
+            const question = input.value.trim();
+            if (question) {
+                window.location.href = `/ai_interaction?q=${encodeURIComponent(question)}`;
+            }
+        };
+
+        // 回车发送
+        document.getElementById('ai-input-field').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendAIRequest();
+            }
+        });
+
+        // 初始化场景后隐藏加载遮罩
+        window.addEventListener('load', () => {
+            const loadingOverlay = document.getElementById('loading-overlay');
+            loadingOverlay.style.opacity = '0';
+            setTimeout(() => {
+                loadingOverlay.style.display = 'none';
+            }, 500);
+            updatePerformance();
+        });
+
+        // 绑定快捷操作
+        document.getElementById('reset-view')?.addEventListener('click', () => {
+            if (scene.camera) {
+                scene.camera.position.set(0, 0, 5);
+                if (scene.controls) scene.controls.reset();
+            }
+        });
+
+        document.getElementById('toggle-wireframe')?.addEventListener('click', () => {
+            if (scene.objects) {
+                scene.objects.forEach(obj => {
+                    if(obj.material) {
+                        obj.material.wireframe = !obj.material.wireframe;
+                    }
+                });
+            }
+        });
+
+        document.getElementById('take-screenshot')?.addEventListener('click', () => {
+            if (scene.renderer) {
+                const link = document.createElement('a');
+                link.download = '场景截图.png';
+                link.href = scene.renderer.domElement.toDataURL();
+                link.click();
+            }
+        });
+    </script>
+    <!-- Service Worker注册 -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('{{ url_for("static", filename="sw.js") }}')
+                    .then((registration) => {
+                        console.log('Service Worker 注册成功:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.log('Service Worker 注册失败:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
+
+

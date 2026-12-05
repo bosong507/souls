@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人资料</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}">
+    <style>
+        html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
+
+        .profile-wrap {
+            min-height: 100vh;
+            padding: 28px 16px 48px;
+            background: linear-gradient(135deg, #0a0a0a 0%, #14141c 50%, #0a0a0a 100%);
+            box-sizing: border-box;
+        }
+
+        .profile-inner { max-width: 860px; margin: 0 auto; }
+
+        .page-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .page-head h2 {
+            color: #fff; font-size: 21px; margin: 0;
+            display: flex; align-items: center; gap: 9px;
+        }
+
+        .page-head h2 i { color: #00f2fe; }
+
+        .btn-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 9px 16px; border-radius: 9px;
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.14);
+            color: #cbd5e1; text-decoration: none; font-size: 14px;
+            transition: all .22s ease;
+        }
+
+        .btn-link:hover { background: rgba(0,242,254,0.13); color: #00f2fe; border-color: rgba(0,242,254,0.4); }
+
+        .card {
+            background: rgba(20,20,30,0.85);
+            border: 1px solid rgba(0,242,254,0.16);
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 18px;
+        }
+
+        .card-title {
+            display: flex; align-items: center; gap: 8px;
+            color: #00f2fe; font-size: 13px; font-weight: 700;
+            letter-spacing: .6px; text-transform: uppercase;
+            margin: 0 0 18px;
+        }
+        .card-title::after {
+            content: ''; flex: 1; height: 1px;
+            background: linear-gradient(90deg, rgba(0,242,254,.32), transparent);
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .stat {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px; padding: 13px;
+        }
+
+        .stat .k { color: #7b8794; font-size: 12px; margin-bottom: 5px; }
+        .stat .v { color: #fff; font-size: 15px; font-weight: 600; word-break: break-all; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .form-grid .full { grid-column: 1 / -1; }
+
+        .fg { position: relative; }
+
+        .fg > label {
+            display: block; color: #9aa4b2; font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .fg input, .fg select {
+            width: 100%; padding: 11px 13px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.13);
+            border-radius: 9px; color: #fff; font-size: 14px;
+            outline: none; box-sizing: border-box;
+            transition: all .22s ease;
+        }
+
+        .fg input:focus, .fg select:focus {
+            border-color: #00f2fe;
+            background: rgba(0,242,254,0.07);
+            box-shadow: 0 0 0 3px rgba(0,242,254,0.11);
+        }
+
+        .fg select option { background: #16161f; color: #fff; }
+        .fg input::placeholder { color: #5f6b7a; }
+
+        .fg .tip { color: #6b7280; font-size: 12px; margin-top: 5px; }
+
+        .actions { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .btn {
+            padding: 12px 24px; border: none; border-radius: 9px;
+            font-size: 15px; font-weight: 600; cursor: pointer;
+            transition: all .22s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00f2fe, #4facfe);
+            color: #08121a;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,242,254,.28); }
+
+        .btn-ghost {
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #cbd5e1;
+        }
+        .btn-ghost:hover { background: rgba(255,255,255,0.12); }
+
+        .flash-messages { margin-bottom: 16px; }
+        .flash-message { padding: 11px 14px; border-radius: 9px; font-size: 14px; margin-bottom: 8px; }
+        .flash-message.success { background: rgba(52,211,153,.14); border: 1px solid rgba(52,211,153,.35); color: #6ee7b7; }
+        .flash-message.error   { background: rgba(248,113,113,.14); border: 1px solid rgba(248,113,113,.35); color: #fca5a5; }
+        .flash-message.info    { background: rgba(96,165,250,.14);  border: 1px solid rgba(96,165,250,.35);  color: #93c5fd; }
+
+        table.rec { width: 100%; border-collapse: collapse; font-size: 13px; }
+        table.rec th, table.rec td {
+            padding: 9px 11px; text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+            color: #cbd5e1;
+        }
+        table.rec th { color: #7b8794; font-weight: 600; font-size: 12px; }
+        table.rec tr:last-child td { border-bottom: none; }
+
+        .empty { color: #6b7280; font-size: 13px; padding: 10px 0; }
+
+        @media (max-width: 640px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .card { padding: 17px; }
+        }
+    </style>
+</head>
+<body>
+<div class="profile-wrap">
+    <div class="profile-inner">
+
+        <div class="page-head">
+            <h2><i class="fas fa-id-card"></i> 个人资料</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a class="btn-link" href="/"><i class="fas fa-home"></i> 返回首页</a>
+                <a class="btn-link" href="/logout"><i class="fas fa-sign-out-alt"></i> 退出登录</a>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- 账号概览 -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-chart-simple"></i> 账号概览</div>
+            <div class="stat-grid">
+                <div class="stat">
+                    <div class="k">当前用户名</div>
+                    <div class="v">{{ user['username'] }}</div>
+                </div>
+                <div class="stat">
+                    <div class="k">角色</div>
+                    <div class="v">
+                        {% if user['is_admin'] %}
+                            <span style="color:#00f2fe;">管理员</span>
+                        {% else %}普通用户{% endif %}
+                    </div>
+                </div>
+                <div class="stat">
+                    <div class="k">账号状态</div>
+                    <div class="v">
+                        {% if user['status'] == 1 %}
+                            <span style="color:#6ee7b7;">正常</span>
+                        {% else %}
+                            <span style="color:#fca5a5;">已禁用</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="stat">
+                    <div class="k">注册时间</div>
+                    <div class="v" style="font-size:14px;">{{ user['created_at'] }}</div>
+                </div>
+                <div class="stat">
+                    <div class="k">累计登录</div>
+                    <div class="v">{{ user['login_count'] or 0 }} 次</div>
+                </div>
+                <div class="stat">
+                    <div class="k">最后登录</div>
+                    <div class="v" style="font-size:13px;">{{ user['last_login_at'] or '—' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 修改资料 -->
+        <form class="card" method="post" action="/profile/update" id="profile-form">
+            <div class="card-title"><i class="fas fa-pen-to-square"></i> 编辑资料</div>
+
+            <div class="form-grid">
+                <div class="fg">
+                    <label for="p-username">用户名 <span style="color:#fca5a5;">*</span></label>
+                    <input type="text" id="p-username" name="username"
+                           value="{{ user['username'] }}" required>
+                    <div class="tip">2-20 位，支持中文 / 字母 / 数字 / 下划线；修改后请用新用户名登录</div>
+                </div>
+
+                <div class="fg">
+                    <label for="p-nickname">昵称</label>
+                    <input type="text" id="p-nickname" name="nickname"
+                           value="{{ user['nickname'] or '' }}" placeholder="展示用昵称">
+                </div>
+
+                <div class="fg">
+                    <label for="p-email">电子邮箱 <span style="color:#fca5a5;">*</span></label>
+                    <input type="email" id="p-email" name="email"
+                           value="{{ user['email'] }}" required>
+                </div>
+
+                <div class="fg">
+                    <label for="p-phone">手机号</label>
+                    <input type="tel" id="p-phone" name="phone" maxlength="11"
+                           value="{{ user['phone'] or '' }}" placeholder="11 位手机号">
+                </div>
+
+                <div class="fg">
+                    <label for="p-realname">真实姓名</label>
+                    <input type="text" id="p-realname" name="real_name"
+                           value="{{ user['real_name'] or '' }}" maxlength="50">
+                </div>
+
+                <div class="fg">
+                    <label for="p-gender">性别</label>
+                    <select id="p-gender" name="gender">
+                        <option value="secret" {% if user['gender']=='secret' %}selected{% endif %}>保密</option>
+                        <option value="male"   {% if user['gender']=='male'   %}selected{% endif %}>男</option>
+                        <option value="female" {% if user['gender']=='female' %}selected{% endif %}>女</option>
+                    </select>
+                </div>
+
+                <div class="fg">
+                    <label for="p-birthday">生日</label>
+                    <input type="date" id="p-birthday" name="birthday"
+                           value="{{ user['birthday'] or '' }}" max="{{ today }}">
+                </div>
+
+                <div class="fg">
+                    <label for="p-province">省份</label>
+                    <select id="p-province" name="province">
+                        <option value="">请选择</option>
+                    </select>
+                </div>
+
+                <div class="fg">
+                    <label for="p-city">城市</label>
+                    <select id="p-city" name="city">
+                        <option value="">请选择</option>
+                    </select>
+                </div>
+
+                <div class="fg full">
+                    <label for="p-remark">个性签名</label>
+                    <input type="text" id="p-remark" name="remark" maxlength="100"
+                           value="{{ user['remark'] or '' }}" placeholder="介绍一下自己">
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-floppy-disk"></i> 保存修改
+                </button>
+                <a href="/profile" class="btn btn-ghost" style="text-decoration:none;display:inline-flex;align-items:center;">
+                    <i class="fas fa-rotate-left"></i> 重置
+                </a>
+            </div>
+        </form>
+
+        <!-- 修改密码 -->
+        <form class="card" method="post" action="/profile/password" id="pwd-form">
+            <div class="card-title"><i class="fas fa-key"></i> 修改密码</div>
+            <div class="form-grid">
+                <div class="fg full">
+                    <label for="pp-old">当前密码</label>
+                    <input type="password" id="pp-old" name="old_password" required autocomplete="current-password">
+                </div>
+                <div class="fg">
+                    <label for="pp-new">新密码</label>
+                    <input type="password" id="pp-new" name="new_password" required autocomplete="new-password">
+                    <div class="tip">至少 8 位，需含字母和数字</div>
+                </div>
+                <div class="fg">
+                    <label for="pp-new2">确认新密码</label>
+                    <input type="password" id="pp-new2" name="new_password2" required autocomplete="new-password">
+                </div>
+            </div>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-lock"></i> 修改密码
+                </button>
+            </div>
+        </form>
+
+        <!-- 登录记录 -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-clock-rotate-left"></i> 最近登录记录</div>
+            {% if records %}
+            <table class="rec">
+                <thead>
+                    <tr><th>登录时间</th><th>登录城市</th><th>IP 地址</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr>
+                        <td>{{ r['login_time'] }}</td>
+                        <td>{{ r['login_city'] or '未知' }}</td>
+                        <td>{{ r['ip_address'] or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty">暂无登录记录</div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+<script>
+// ---------- 省市级联（与注册页一致）----------
+const REGIONS = {
+    '北京市': ['东城区','西城区','朝阳区','海淀区','丰台区','石景山区','通州区','昌平区','大兴区','顺义区'],
+    '上海市': ['黄浦区','徐汇区','长宁区','静安区','普陀区','虹口区','杨浦区','浦东新区','闵行区','宝山区'],
+    '天津市': ['和平区','河东区','河西区','南开区','河北区','红桥区','滨海新区','东丽区','西青区','津南区'],
+    '重庆市': ['渝中区','江北区','沙坪坝区','九龙坡区','南岸区','渝北区','巴南区','北碚区','大渡口区'],
+    '广东省': ['广州市','深圳市','珠海市','佛山市','东莞市','中山市','惠州市','汕头市','江门市','湛江市'],
+    '浙江省': ['杭州市','宁波市','温州市','嘉兴市','湖州市','绍兴市','金华市','台州市','丽水市','衢州市'],
+    '江苏省': ['南京市','苏州市','无锡市','常州市','南通市','徐州市','扬州市','盐城市','泰州市','镇江市'],
+    '四川省': ['成都市','绵阳市','德阳市','南充市','宜宾市','泸州市','乐山市','达州市','自贡市','内江市'],
+    '湖北省': ['武汉市','宜昌市','襄阳市','荆州市','黄石市','十堰市','孝感市','黄冈市','咸宁市','随州市'],
+    '陕西省': ['西安市','宝鸡市','咸阳市','渭南市','延安市','汉中市','榆林市','安康市','商洛市','铜川市'],
+    '山东省': ['济南市','青岛市','烟台市','潍坊市','淄博市','济宁市','临沂市','泰安市','威海市','日照市'],
+    '福建省': ['福州市','厦门市','泉州市','漳州市','莆田市','三明市','南平市','龙岩市','宁德市'],
+    '河南省': ['郑州市','洛阳市','开封市','南阳市','新乡市','安阳市','商丘市','信阳市','周口市','许昌市'],
+    '湖南省': ['长沙市','株洲市','湘潭市','衡阳市','岳阳市','常德市','郴州市','邵阳市','益阳市','永州市'],
+    '辽宁省': ['沈阳市','大连市','鞍山市','抚顺市','本溪市','丹东市','锦州市','营口市','盘锦市'],
+    '安徽省': ['合肥市','芜湖市','蚌埠市','淮南市','马鞍山市','安庆市','滁州市','阜阳市','宿州市'],
+    '河北省': ['石家庄市','唐山市','保定市','邯郸市','邢台市','廊坊市','沧州市','承德市','张家口市'],
+    '江西省': ['南昌市','赣州市','九江市','上饶市','宜春市','吉安市','抚州市','景德镇市','萍乡市'],
+    '云南省': ['昆明市','曲靖市','玉溪市','大理市','丽江市','红河州','文山州','楚雄州','保山市'],
+    '广西壮族自治区': ['南宁市','柳州市','桂林市','梧州市','北海市','玉林市','钦州市','贵港市','百色市']
+};
+
+const provSel = document.getElementById('p-province');
+const citySel = document.getElementById('p-city');
+const curProv = "{{ user['province'] or '' }}";
+const curCity = "{{ user['city'] or '' }}";
+
+Object.keys(REGIONS).sort().forEach(p => {
+    const o = document.createElement('option');
+    o.value = p; o.textContent = p;
+    if (p === curProv) o.selected = true;
+    provSel.appendChild(o);
+});
+
+// 若已有省份不在内置列表中，补一个选项，避免资料被清空
+if (curProv && !REGIONS[curProv]) {
+    const o = document.createElement('option');
+    o.value = curProv; o.textContent = curProv; o.selected = true;
+    provSel.appendChild(o);
+}
+
+function fillCities() {
+    const list = REGIONS[provSel.value] || [];
+    citySel.innerHTML = '<option value="">请选择</option>';
+    list.forEach(c => {
+        const o = document.createElement('option');
+        o.value = c; o.textContent = c;
+        if (c === curCity) o.selected = true;
+        citySel.appendChild(o);
+    });
+    // 已有城市不在列表中（如直辖市的区），补一个
+    if (curCity && !list.includes(curCity)) {
+        const o = document.createElement('option');
+        o.value = curCity; o.textContent = curCity; o.selected = true;
+        citySel.appendChild(o);
+    }
+    citySel.disabled = list.length === 0 && !curCity;
+}
+provSel.addEventListener('change', fillCities);
+fillCities();
+
+// ---------- 校验 ----------
+document.getElementById('profile-form').addEventListener('submit', function (e) {
+    const u = document.getElementById('p-username').value.trim();
+    const em = document.getElementById('p-email').value.trim();
+    const ph = document.getElementById('p-phone').value.trim();
+
+    if (!/^[\u4e00-\u9fa5A-Za-z0-9_]{2,20}$/.test(u)) {
+        e.preventDefault();
+        alert('用户名需为 2-20 位中文、字母、数字或下划线');
+        return false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+        e.preventDefault();
+        alert('请输入有效的邮箱地址');
+        return false;
+    }
+    if (ph && !/^1[3-9]\d{9}$/.test(ph)) {
+        e.preventDefault();
+        alert('请输入有效的 11 位手机号');
+        return false;
+    }
+    return true;
+});
+
+document.getElementById('pwd-form').addEventListener('submit', function (e) {
+    const n1 = document.getElementById('pp-new').value;
+    const n2 = document.getElementById('pp-new2').value;
+    if (n1.length < 8 || !/[A-Za-z]/.test(n1) || !/\d/.test(n1)) {
+        e.preventDefault();
+        alert('新密码至少 8 位，且需同时包含字母和数字');
+        return false;
+    }
+    if (n1 !== n2) {
+        e.preventDefault();
+        alert('两次输入的新密码不一致');
+        return false;
+    }
+    return true;
+});
+</script>
+</body>
+</html>

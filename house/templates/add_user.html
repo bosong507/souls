@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>添加用户 - 虚拟全息系统</title>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00f2fe">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="智能体验">
+    <link rel="apple-touch-icon" href="/static/img/logo.jpg">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}">
+    <style>
+        /* 与 profile.html / backend_admin.html 一致的设计语言 */
+        html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
+
+        body {
+            background: radial-gradient(circle at 50% 0%, rgba(0, 242, 254, 0.07) 0%, transparent 55%),
+                        linear-gradient(135deg, #0a0a0f 0%, #14141c 50%, #0a0a0f 100%);
+            background-attachment: fixed;
+        }
+
+        .admin-wrap { min-height: 100vh; padding: 28px 16px 48px; box-sizing: border-box; }
+        .admin-inner { max-width: 720px; margin: 0 auto; }
+
+        .page-head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+        }
+
+        .page-head h2 {
+            color: #fff; font-size: 21px; margin: 0;
+            display: flex; align-items: center; gap: 9px;
+        }
+
+        .page-head h2 i { color: #00f2fe; }
+
+        .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .btn-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 9px 16px; border-radius: 9px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #cbd5e1; text-decoration: none; font-size: 14px;
+            transition: all 0.22s ease; white-space: nowrap;
+        }
+
+        .btn-link:hover {
+            background: rgba(0, 242, 254, 0.13);
+            color: #00f2fe;
+            border-color: rgba(0, 242, 254, 0.4);
+        }
+
+        .card {
+            background: rgba(20, 20, 30, 0.85);
+            border: 1px solid rgba(0, 242, 254, 0.16);
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 18px;
+        }
+
+        .card-title {
+            display: flex; align-items: center; gap: 8px;
+            color: #00f2fe; font-size: 13px; font-weight: 700;
+            letter-spacing: 0.6px; margin: 0 0 18px;
+        }
+
+        .card-title::after {
+            content: ''; flex: 1; height: 1px;
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.32), transparent);
+        }
+
+        .fg { margin-bottom: 16px; }
+
+        .fg > label {
+            display: block; color: #9aa4b2; font-size: 13px; margin-bottom: 6px;
+        }
+
+        .fg input[type="text"],
+        .fg input[type="email"],
+        .fg input[type="password"] {
+            width: 100%; padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            border-radius: 9px; color: #fff; font-size: 14.5px;
+            outline: none; box-sizing: border-box;
+            transition: all 0.22s ease;
+        }
+
+        .fg input:focus {
+            border-color: #00f2fe;
+            background: rgba(0, 242, 254, 0.07);
+            box-shadow: 0 0 0 3px rgba(0, 242, 254, 0.11);
+        }
+
+        .fg input::placeholder { color: #5f6b7a; }
+
+        .fg .tip { color: #6b7280; font-size: 12px; margin-top: 5px; }
+
+        /* 复选框行 */
+        .check-row {
+            display: flex; align-items: center; gap: 9px;
+            padding: 11px 13px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 9px; cursor: pointer;
+            font-size: 14px; color: #cbd5e1;
+        }
+
+        .check-row input[type="checkbox"] {
+            width: 16px; height: 16px; accent-color: #00f2fe; cursor: pointer;
+        }
+
+        .actions { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .btn {
+            padding: 12px 22px; border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.07);
+            color: #cbd5e1; cursor: pointer;
+            font-size: 15px; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 7px;
+            text-decoration: none; transition: all 0.22s ease;
+        }
+
+        .btn:hover {
+            background: rgba(0, 242, 254, 0.13);
+            border-color: rgba(0, 242, 254, 0.4);
+            color: #00f2fe;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00f2fe, #4facfe);
+            color: #08121a; border-color: transparent;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #00f2fe, #4facfe);
+            color: #08121a;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(0, 242, 254, 0.28);
+        }
+
+        .flash-messages { margin-bottom: 16px; }
+
+        .flash-message { padding: 11px 14px; border-radius: 9px; font-size: 14px; margin-bottom: 8px; }
+        .flash-message.success { background: rgba(52,211,153,.14); border: 1px solid rgba(52,211,153,.35); color: #6ee7b7; }
+        .flash-message.error   { background: rgba(248,113,113,.14); border: 1px solid rgba(248,113,113,.35); color: #fca5a5; }
+        .flash-message.warning { background: rgba(251,191,36,.14);  border: 1px solid rgba(251,191,36,.35);  color: #fcd34d; }
+        .flash-message.info    { background: rgba(96,165,250,.14);  border: 1px solid rgba(96,165,250,.35);  color: #93c5fd; }
+
+        @media (max-width: 640px) {
+            .admin-wrap { padding: 18px 12px 36px; }
+            .card { padding: 16px; }
+            .page-head h2 { font-size: 18px; }
+            .actions .btn { flex: 1; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+<div class="admin-wrap">
+    <div class="admin-inner">
+
+        <div class="page-head">
+            <h2><i class="fas fa-user-plus"></i> 添加用户</h2>
+            <div class="head-actions">
+                <a class="btn-link" href="{{ url_for('admin') }}"><i class="fas fa-arrow-left"></i> 返回管理</a>
+                <a class="btn-link" href="/dashboard"><i class="fas fa-gauge-high"></i> 仪表盘</a>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        {% endwith %}
+
+        <form class="card" action="{{ url_for('add_user') }}" method="post" id="add-form">
+            <div class="card-title"><i class="fas fa-user-pen"></i> 用户信息</div>
+
+            <div class="fg">
+                <label for="username">用户名 <span style="color:#fca5a5;">*</span></label>
+                <input type="text" id="username" name="username"
+                       placeholder="2-20 位，支持中文 / 字母 / 数字 / 下划线" required>
+                <div class="tip">用于登录，创建后可在用户个人资料中修改</div>
+            </div>
+
+            <div class="fg">
+                <label for="email">电子邮件 <span style="color:#fca5a5;">*</span></label>
+                <input type="email" id="email" name="email" placeholder="user@example.com" required>
+            </div>
+
+            <div class="fg">
+                <label for="password">密码 <span style="color:#fca5a5;">*</span></label>
+                <input type="password" id="password" name="password"
+                       placeholder="至少 8 位，需包含字母和数字" required>
+                <div class="tip">系统使用 werkzeug 哈希存储，不会保存明文</div>
+            </div>
+
+            <div class="fg">
+                <label class="check-row" for="is_admin">
+                    <input type="checkbox" id="is_admin" name="is_admin" value="1">
+                    <span>设为管理员（可访问后台管理与仪表盘）</span>
+                </label>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-floppy-disk"></i> 保存
+                </button>
+                <a href="{{ url_for('admin') }}" class="btn">
+                    <i class="fas fa-arrow-left"></i> 返回
+                </a>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/static/sw.js')
+                .then(r => console.log('Service Worker 注册成功:', r.scope))
+                .catch(e => console.log('Service Worker 注册失败:', e));
+        });
+    }
+
+    // 与注册页一致的校验规则
+    document.getElementById('add-form').addEventListener('submit', function (e) {
+        const u = document.getElementById('username').value.trim();
+        const em = document.getElementById('email').value.trim();
+        const pw = document.getElementById('password').value;
+
+        if (!/^[\u4e00-\u9fa5A-Za-z0-9_]{2,20}$/.test(u)) {
+            e.preventDefault();
+            alert('用户名需为 2-20 位中文、字母、数字或下划线');
+            return false;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+            e.preventDefault();
+            alert('请输入有效的邮箱地址');
+            return false;
+        }
+        if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) {
+            e.preventDefault();
+            alert('密码至少 8 位，且需同时包含字母和数字');
+            return false;
+        }
+        return true;
+    });
+</script>
+</body>
+</html>

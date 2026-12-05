@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>后端管理 - 虚拟全息系统</title>
+    <!-- PWA支持 -->
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00f2fe">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="智能体验">
+    <link rel="apple-touch-icon" href="/static/img/logo.jpg">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}">
+    <style>
+        /* ============================================================
+           与 profile.html 保持完全一致的设计语言：
+           深色玻璃态卡片 / 青色 #00f2fe 强调色 / 14px 圆角
+           ============================================================ */
+
+        html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
+
+        body {
+            background: radial-gradient(circle at 50% 0%, rgba(0, 242, 254, 0.07) 0%, transparent 55%),
+                        linear-gradient(135deg, #0a0a0f 0%, #14141c 50%, #0a0a0f 100%);
+            background-attachment: fixed;
+        }
+
+        .admin-wrap {
+            min-height: 100vh;
+            padding: 28px 16px 48px;
+            box-sizing: border-box;
+        }
+
+        .admin-inner { max-width: 1080px; margin: 0 auto; }
+
+        /* ---------------- 页头（同 profile 的 .page-head）---------------- */
+        .page-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .page-head h2 {
+            color: #fff;
+            font-size: 21px;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .page-head h2 i { color: #00f2fe; }
+
+        .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .btn-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 16px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 14px;
+            transition: all 0.22s ease;
+            white-space: nowrap;
+        }
+
+        .btn-link:hover {
+            background: rgba(0, 242, 254, 0.13);
+            color: #00f2fe;
+            border-color: rgba(0, 242, 254, 0.4);
+        }
+
+        /* ---------------- 卡片（同 profile 的 .card）---------------- */
+        .card {
+            background: rgba(20, 20, 30, 0.85);
+            border: 1px solid rgba(0, 242, 254, 0.16);
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 18px;
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #00f2fe;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            /* 标题含中英混排（如「users 表」），不做大写转换以免英文被强行大写 */
+            margin: 0 0 18px;
+        }
+
+        .card-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.32), transparent);
+        }
+
+        /* 卡片标题 + 右侧操作 */
+        .card-head-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .card-head-row .card-title { margin: 0; flex: 1; }
+
+        /* ---------------- 概览统计（同 profile 的 .stat-grid）---------------- */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .stat {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 13px;
+        }
+
+        .stat .k { color: #7b8794; font-size: 12px; margin-bottom: 5px; }
+
+        .stat .v {
+            color: #fff;
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00f2fe, #4facfe);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            word-break: break-all;
+        }
+
+        .stat .v.plain {
+            font-size: 14px;
+            font-weight: 500;
+            color: #e8edf4;
+            background: none;
+            -webkit-text-fill-color: #e8edf4;
+        }
+
+        /* ---------------- 表格（同 profile 的 table.rec 风格）---------------- */
+        .table-wrap { overflow-x: auto; }
+
+        table.admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        table.admin-table th,
+        table.admin-table td {
+            padding: 11px 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        table.admin-table th {
+            color: #7b8794;
+            font-weight: 600;
+            font-size: 12px;
+            letter-spacing: 0.3px;
+        }
+
+        table.admin-table tbody tr { transition: background 0.2s ease; }
+        table.admin-table tbody tr:hover { background: rgba(0, 242, 254, 0.05); }
+        table.admin-table tbody tr:last-child td { border-bottom: none; }
+
+        /* 用户名单元格：头像 + 名字 */
+        .user-cell { display: flex; align-items: center; gap: 9px; }
+
+        .avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: #08121a;
+            background: linear-gradient(135deg, #00f2fe, #4facfe);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 1px 7px;
+            border-radius: 20px;
+            font-size: 10.5px;
+            margin-left: 6px;
+            background: rgba(0, 242, 254, 0.16);
+            color: #00f2fe;
+        }
+
+        /* ---------------- 按钮（同 profile 的 .btn）---------------- */
+        .btn {
+            padding: 9px 16px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.07);
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            font-size: 13.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: rgba(0, 242, 254, 0.13);
+            border-color: rgba(0, 242, 254, 0.4);
+            color: #00f2fe;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00f2fe, #4facfe);
+            color: #08121a;
+            border-color: transparent;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #00f2fe, #4facfe);
+            color: #08121a;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 242, 254, 0.28);
+        }
+
+        .btn.danger {
+            background: rgba(248, 113, 113, 0.14);
+            border-color: rgba(248, 113, 113, 0.4);
+            color: #fca5a5;
+        }
+
+        .btn.danger:hover {
+            background: rgba(248, 113, 113, 0.24);
+            border-color: #f87171;
+            color: #fecaca;
+        }
+
+        .btn + .btn { margin-left: 6px; }
+
+        /* ---------------- 快速链接 ---------------- */
+        .quick-links {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .quick-links li { flex: 1; min-width: 180px; }
+
+        .quick-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 13px 16px;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 13.5px;
+            transition: all 0.22s ease;
+        }
+
+        .quick-link:hover {
+            background: rgba(0, 242, 254, 0.11);
+            border-color: rgba(0, 242, 254, 0.4);
+            color: #00f2fe;
+            transform: translateY(-2px);
+        }
+
+        .quick-link i { color: #00f2fe; font-size: 15px; }
+
+        /* ---------------- 分页 ---------------- */
+        .pager {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 16px;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            flex-wrap: wrap;
+        }
+
+        .pager .pager-info { color: #7b8794; font-size: 12.5px; }
+
+        .pager .pager-nav { display: flex; gap: 8px; }
+
+        .pager a {
+            color: #00f2fe;
+            text-decoration: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 242, 254, 0.3);
+            background: rgba(0, 242, 254, 0.08);
+            font-size: 13px;
+            transition: all 0.22s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .pager a:hover {
+            background: rgba(0, 242, 254, 0.18);
+            border-color: rgba(0, 242, 254, 0.6);
+        }
+
+        /* ---------------- 提示消息（同 profile 的半透明着色）---------------- */
+        .flash-messages { margin-bottom: 16px; }
+
+        .flash-message {
+            padding: 11px 14px;
+            border-radius: 9px;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .flash-message.success {
+            background: rgba(52, 211, 153, 0.14);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            color: #6ee7b7;
+        }
+
+        .flash-message.error {
+            background: rgba(248, 113, 113, 0.14);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            color: #fca5a5;
+        }
+
+        .flash-message.warning {
+            background: rgba(251, 191, 36, 0.14);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            color: #fcd34d;
+        }
+
+        .flash-message.info {
+            background: rgba(96, 165, 250, 0.14);
+            border: 1px solid rgba(96, 165, 250, 0.35);
+            color: #93c5fd;
+        }
+
+        .empty { color: #6b7280; font-size: 13px; padding: 14px 0; }
+
+        /* ---------------- 响应式 ---------------- */
+        @media (max-width: 768px) {
+            .admin-wrap { padding: 18px 12px 36px; }
+            .card { padding: 16px; }
+            .page-head h2 { font-size: 18px; }
+            .stat-grid { grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); }
+            .stat .v { font-size: 17px; }
+            .quick-links li { min-width: 100%; }
+            table.admin-table th,
+            table.admin-table td { padding: 9px 10px; font-size: 12.5px; }
+            .pager { flex-direction: column; align-items: stretch; }
+            .pager .pager-nav { justify-content: space-between; }
+        }
+    </style>
+</head>
+<body>
+<div class="admin-wrap">
+    <div class="admin-inner">
+
+        <!-- ==================== 页头 ==================== -->
+        <div class="page-head">
+            <h2><i class="fas fa-users-gear"></i> 后端管理</h2>
+            <div class="head-actions">
+                <a class="btn-link" href="/"><i class="fas fa-house"></i> 首页</a>
+                <a class="btn-link" href="/dashboard"><i class="fas fa-gauge-high"></i> 仪表盘</a>
+                <a class="btn-link" href="/profile"><i class="fas fa-id-card"></i> 个人资料</a>
+                <a class="btn-link" href="/logout"><i class="fas fa-right-from-bracket"></i> 退出</a>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- ==================== 数据概览 ==================== -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-chart-simple"></i> 数据概览</div>
+            <div class="stat-grid">
+                <div class="stat">
+                    <div class="k">用户列表（user_info）</div>
+                    <div class="v">{{ total_user_info or 0 }}</div>
+                </div>
+                <div class="stat">
+                    <div class="k">已注册用户（users）</div>
+                    <div class="v">{{ total_registered or 0 }}</div>
+                </div>
+                <div class="stat">
+                    <div class="k">登录记录</div>
+                    <div class="v">{{ total_logins or 0 }}</div>
+                </div>
+                <div class="stat">
+                    <div class="k">最近登录</div>
+                    <div class="v plain">{{ last_login or '无记录' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 快速链接 ==================== -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-bolt"></i> 快速链接</div>
+            <ul class="quick-links">
+                <li><a class="quick-link" href="/"><i class="fas fa-house"></i><span>返回主页</span></a></li>
+                <li><a class="quick-link" href="/dashboard"><i class="fas fa-chart-line"></i><span>数据仪表盘</span></a></li>
+                <li><a class="quick-link" href="{{ url_for('add_user') }}"><i class="fas fa-user-plus"></i><span>添加用户</span></a></li>
+                <li><a class="quick-link" href="/profile"><i class="fas fa-user-gear"></i><span>我的资料</span></a></li>
+            </ul>
+        </div>
+
+        <!-- ==================== 用户列表（user_info 表）==================== -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-list"></i> 用户列表（user_info 表）</div>
+            {% if users %}
+            <div class="table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>用户名</th>
+                            <th>电子邮件</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>{{ u.id }}</td>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="avatar">{{ (u.username or '?')[:1] }}</div>
+                                    <span>{{ u.username }}</span>
+                                </div>
+                            </td>
+                            <td>{{ u.email or '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if total_pages_users > 1 %}
+            <div class="pager">
+                <span class="pager-info">
+                    第 {{ p_users }} / {{ total_pages_users }} 页 · 共 {{ total_user_info }} 条
+                </span>
+                <div class="pager-nav">
+                    {% if p_users > 1 %}
+                    <a href="{{ url_for('admin', p_users=p_users-1, p_regs=p_regs) }}">
+                        <i class="fas fa-chevron-left"></i> 上一页
+                    </a>
+                    {% endif %}
+                    {% if p_users < total_pages_users %}
+                    <a href="{{ url_for('admin', p_users=p_users+1, p_regs=p_regs) }}">
+                        下一页 <i class="fas fa-chevron-right"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="empty">没有找到用户。</div>
+            {% endif %}
+        </div>
+
+        <!-- ==================== 已注册用户（users 表）==================== -->
+        <div class="card">
+            <div class="card-head-row">
+                <div class="card-title"><i class="fas fa-users"></i> 已注册用户（users 表）</div>
+                <a href="{{ url_for('add_user') }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> 添加用户
+                </a>
+            </div>
+
+            {% if registered_users %}
+            <div class="table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>用户名</th>
+                            <th>电子邮件</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in registered_users %}
+                        <tr>
+                            <td>{{ u.id }}</td>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="avatar">{{ (u.username or '?')[:1] }}</div>
+                                    <span>
+                                        {{ u.username }}
+                                        {% if u.is_admin %}<span class="badge">管理员</span>{% endif %}
+                                    </span>
+                                </div>
+                            </td>
+                            <td>{{ u.email or '—' }}</td>
+                            <td>
+                                <a href="{{ url_for('edit_user', user_id=u.id) }}" class="btn">
+                                    <i class="fas fa-pen"></i> 编辑
+                                </a>
+                                <form action="{{ url_for('delete_user', user_id=u.id) }}" method="post" style="display:inline;">
+                                    <button type="submit" class="btn danger"
+                                            onclick="return confirm('确定要删除用户「{{ u.username }}」吗？此操作不可恢复。')">
+                                        <i class="fas fa-trash"></i> 删除
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if total_pages_regs > 1 %}
+            <div class="pager">
+                <span class="pager-info">
+                    第 {{ p_regs }} / {{ total_pages_regs }} 页 · 共 {{ total_registered }} 条
+                </span>
+                <div class="pager-nav">
+                    {% if p_regs > 1 %}
+                    <a href="{{ url_for('admin', p_users=p_users, p_regs=p_regs-1) }}">
+                        <i class="fas fa-chevron-left"></i> 上一页
+                    </a>
+                    {% endif %}
+                    {% if p_regs < total_pages_regs %}
+                    <a href="{{ url_for('admin', p_users=p_users, p_regs=p_regs+1) }}">
+                        下一页 <i class="fas fa-chevron-right"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="empty">没有找到已注册用户。</div>
+            {% endif %}
+        </div>
+
+        <!-- ==================== 登录统计 ==================== -->
+        {% if login_stats %}
+        <div class="card">
+            <div class="card-title"><i class="fas fa-clock-rotate-left"></i> 登录统计</div>
+            <div class="table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>用户名</th>
+                            <th>登录城市</th>
+                            <th>登录次数</th>
+                            <th>最后登录时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in login_stats %}
+                        <tr>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="avatar">{{ (stat.username or '?')[:1] }}</div>
+                                    <span>{{ stat.username }}</span>
+                                </div>
+                            </td>
+                            <td>{{ stat.login_city or '未知' }}</td>
+                            <td>{{ stat.login_count }}</td>
+                            <td>{{ stat.last_login or '从未登录' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<!-- Service Worker注册 -->
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/static/sw.js')
+                .then((registration) => {
+                    console.log('Service Worker 注册成功:', registration.scope);
+                })
+                .catch((error) => {
+                    console.log('Service Worker 注册失败:', error);
+                });
+        });
+    }
+</script>
+</body>
+</html>

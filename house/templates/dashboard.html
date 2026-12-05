@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>仪表盘 - 虚拟全息系统</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <!-- 本地 FontAwesome（此前只引用了失效的 CDN，导致图标全部不显示） -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}">
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <i class="fas fa-cube"></i>
+      <span>虚拟全息系统</span>
+      <span class="sub">管理仪表盘</span>
+    </div>
+    <nav>
+      <a href="/dashboard" class="primary-link"><i class="fas fa-gauge-high"></i> 仪表盘</a>
+      <a href="/admin"><i class="fas fa-users-gear"></i> 后台管理</a>
+      <a href="/profile"><i class="fas fa-id-card"></i> 个人资料</a>
+      <a href="/"><i class="fas fa-house"></i> 主页</a>
+      <a href="/logout"><i class="fas fa-right-from-bracket"></i> 退出</a>
+    </nav>
+  </header>
+
+  <main class="container" aria-label="仪表盘">
+
+    <div class="page-head">
+      <h1><i class="fas fa-gauge-high"></i> 仪表盘</h1>
+      <div class="meta">
+        <i class="fas fa-user-shield"></i>
+        <span>当前登录：{{ session.get('nickname') or session.get('username') or '管理员' }}</span>
+        <span>·</span>
+        <span>{{ sys_info.server_time }}</span>
+      </div>
+    </div>
+
+    <!-- ==================== 核心指标 ==================== -->
+    <section class="grid">
+      <div class="card">
+        <div class="card-header">
+          <h3>注册用户总数</h3>
+          <i class="fas fa-users"></i>
+        </div>
+        <div class="stat" data-target="{{ total_users|default(0) }}">0</div>
+        <div class="muted">users 表累计注册用户</div>
+        <div class="mini-track">
+          <div class="mini-fill" data-width="{{ active_rate|default(0) }}"></div>
+        </div>
+        <div class="muted" style="margin-top:6px;">
+          活跃率 {{ active_rate|default(0) }}%（近 30 天登录过）
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>活跃用户</h3>
+          <i class="fas fa-user-check"></i>
+        </div>
+        <div class="stat" data-target="{{ active_users|default(0) }}">0</div>
+        <div class="muted">近 30 天有登录记录的用户</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>今日登录</h3>
+          <i class="fas fa-right-to-bracket"></i>
+        </div>
+        <div class="stat" data-target="{{ today_logins|default(0) }}">0</div>
+        <div class="muted">今日登录次数 · 近 7 天 {{ week_logins|default(0) }} 次</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>最近登录时间</h3>
+          <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat stat-sm">{{ last_login or '无记录' }}</div>
+        <div class="muted">最近一次登录的时间</div>
+      </div>
+    </section>
+
+    <!-- ==================== 图表区 ==================== -->
+    <section class="grid cols-2">
+
+      <!-- 近 7 天登录趋势 -->
+      <div class="card span-all">
+        <div class="card-header">
+          <h3>近 7 天登录趋势</h3>
+          <i class="fas fa-chart-line"></i>
+        </div>
+        <div class="chart-wrap">
+          <svg id="trendChart" viewBox="0 0 620 200" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="chart-tip" id="chartTip"></div>
+        </div>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:#00f2fe;"></span>每日登录次数</span>
+          <span>峰值 {{ daily_max|default(0) }} 次</span>
+        </div>
+      </div>
+
+      <!-- 城市分布 -->
+      <div class="card">
+        <div class="card-header">
+          <h3>活跃城市分布</h3>
+          <i class="fas fa-location-dot"></i>
+        </div>
+        {% if city_stats %}
+        <div class="bar-list">
+          {% for c in city_stats %}
+          <div class="bar-item">
+            <span class="bar-name" title="{{ c.city }}">{{ c.city }}</span>
+            <div class="bar-outer">
+              <div class="bar" data-width="{{ c.width }}"></div>
+            </div>
+            <span class="bar-count">{{ c.count }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">暂无城市数据</div>
+        {% endif %}
+      </div>
+
+      <!-- 登录方式分布（真实数据）-->
+      <div class="card">
+        <div class="card-header">
+          <h3>登录方式分布</h3>
+          <i class="fas fa-key"></i>
+        </div>
+        {% if login_types %}
+        <div class="bar-list">
+          {% for t in login_types %}
+          <div class="bar-item">
+            <span class="bar-name" title="{{ t.name }}">{{ t.name }}</span>
+            <div class="bar-outer">
+              <div class="bar alt" data-width="{{ t.percent }}"></div>
+            </div>
+            <span class="bar-count">{{ t.count }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="muted" style="margin-top:10px;">
+          共 {{ total_logins|default(0) }} 条登录记录
+        </div>
+        {% else %}
+        <div class="empty">暂无登录记录</div>
+        {% endif %}
+      </div>
+
+      <!-- 近 14 天新增用户（真正的柱状图）-->
+      <div class="card span-all">
+        <div class="card-header">
+          <h3>近 14 天新增用户</h3>
+          <i class="fas fa-chart-column"></i>
+        </div>
+        {% if daily_user_growth %}
+        <div class="bar-chart" id="newUserBars"
+             data-daily='{{ daily_user_growth | tojson | safe }}'
+             data-max="{{ daily_user_growth_max|default(0) }}"></div>
+        <div class="chart-legend">
+          <span>近 7 天新增 {{ week_new_users|default(0) }} 位</span>
+          <span>单日峰值 {{ daily_user_growth_max|default(0) }} 位</span>
+        </div>
+        {% else %}
+        <div class="empty">暂无注册数据</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- ==================== 列表区 ==================== -->
+    <section class="grid cols-2">
+
+      <!-- 最近注册用户 -->
+      <div class="card">
+        <div class="card-header">
+          <h3>最近注册用户</h3>
+          <i class="fas fa-user-plus"></i>
+        </div>
+        {% if recent_users %}
+        <div class="list">
+          {% for u in recent_users %}
+          <div class="list-item">
+            <div class="avatar{% if u.is_admin %} alt{% endif %}">{{ (u.nickname or u.username)[:1] }}</div>
+            <div class="li-main">
+              <div class="li-title">
+                {{ u.nickname or u.username }}
+                {% if u.is_admin %}<span class="badge admin">管理员</span>{% else %}<span class="badge normal">普通</span>{% endif %}
+              </div>
+              <div class="li-sub">{{ u.username }} · {{ u.email }}</div>
+            </div>
+            <div class="li-right">{{ (u.created_at or '')[:16] }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">暂无用户</div>
+        {% endif %}
+      </div>
+
+      <!-- 最近登录记录 -->
+      <div class="card">
+        <div class="card-header">
+          <h3>最近登录记录</h3>
+          <i class="fas fa-list-ul"></i>
+        </div>
+        {% if recent_logins %}
+        <div class="list">
+          {% for r in recent_logins %}
+          <div class="list-item">
+            <div class="avatar">{{ (r.nickname or r.username)[:1] }}</div>
+            <div class="li-main">
+              <div class="li-title">{{ r.nickname or r.username }}</div>
+              <div class="li-sub">
+                {{ r.login_city or '未知' }} · {{ r.ip_address or '—' }}
+                · {{ r.login_type_cn }}
+              </div>
+            </div>
+            <div class="li-right">{{ (r.login_time or '')[:16] }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">暂无登录记录</div>
+        {% endif %}
+      </div>
+
+      <!-- 用户类型分布 -->
+      <div class="card">
+        <div class="card-header">
+          <h3>用户类型分布</h3>
+          <i class="fas fa-chart-pie"></i>
+        </div>
+        <div class="type-item">
+          <span class="type-name">普通用户</span>
+          <div class="type-bar">
+            <div class="type-fill" data-width="{{ normal_user_percentage|default(0) }}"></div>
+          </div>
+          <span class="type-count">{{ normal_users|default(0) }}（{{ normal_user_percentage|default(0) }}%）</span>
+        </div>
+        <div class="type-item">
+          <span class="type-name">管理员</span>
+          <div class="type-bar">
+            <div class="type-fill admin" data-width="{{ admin_user_percentage|default(0) }}"></div>
+          </div>
+          <span class="type-count">{{ admin_users|default(0) }}（{{ admin_user_percentage|default(0) }}%）</span>
+        </div>
+        {% if disabled_users %}
+        <div class="muted" style="margin-top:10px;">
+          <i class="fas fa-user-slash"></i> {{ disabled_users }} 个账号已禁用
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- 系统信息（真实值）-->
+      <div class="card">
+        <div class="card-header">
+          <h3>系统信息</h3>
+          <i class="fas fa-server"></i>
+        </div>
+        <div class="system-info">
+          <div class="info-item">
+            <span class="info-label">数据库状态</span>
+            <span class="info-value status-up">正常</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">数据库大小</span>
+            <span class="info-value">{{ sys_info.db_size }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">数据行数</span>
+            <span class="info-value">{{ sys_info.users_rows }} 用户 / {{ sys_info.records_rows }} 记录</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">服务运行时长</span>
+            <span class="info-value">{{ sys_info.uptime }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">服务器时间</span>
+            <span class="info-value">{{ sys_info.server_time }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">运行环境</span>
+            <span class="info-value">Python {{ sys_info.python }} · Flask {{ sys_info.flask }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 系统通知（依据真实状态生成）-->
+      <div class="card span-all">
+        <div class="card-header">
+          <h3>系统通知</h3>
+          <i class="fas fa-bell"></i>
+        </div>
+        <div class="notifications">
+          {% for n in notifications %}
+          <div class="notification-item {{ n.level }}">
+            <i class="fas {{ n.icon }}"></i>
+            <span>{{ n.text }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    虚拟全息系统 · 管理仪表盘 · 数据实时读取自 house/database.db
+  </footer>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+
+    /* ---------- 数字滚动动画 ---------- */
+    document.querySelectorAll('.stat[data-target]').forEach(el => {
+      const target = Number(el.getAttribute('data-target')) || 0;
+      const duration = 900, interval = 20;
+      const steps = Math.max(1, Math.floor(duration / interval));
+      let current = 0;
+      const timer = setInterval(() => {
+        current += target / steps;
+        if (current >= target) { current = target; clearInterval(timer); }
+        el.textContent = Math.floor(current).toLocaleString();
+      }, interval);
+    });
+
+    /* ---------- 进度条 / 条形图宽度动画 ---------- */
+    requestAnimationFrame(() => {
+      document.querySelectorAll('[data-width]').forEach((el, i) => {
+        const w = Math.max(1, Number(el.getAttribute('data-width')) || 0);
+        el.style.transitionDelay = (i * 0.04) + 's';
+        el.style.width = w + '%';
+      });
+    });
+
+    /* ---------- 近 7 天登录趋势（渐变面积折线图）---------- */
+    const daily = {{ daily_logins | tojson | safe }};
+    const svg = document.getElementById('trendChart');
+    const tip = document.getElementById('chartTip');
+
+    if (svg && Array.isArray(daily) && daily.length) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const W = 620, H = 200;
+      const padL = 44, padR = 16, padT = 18, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const max = Math.max(...daily.map(d => d.count), 1);
+      const n = daily.length;
+
+      const px = i => padL + (n === 1 ? plotW / 2 : i * (plotW / (n - 1)));
+      const py = v => padT + plotH - (v / max) * plotH;
+
+      const mk = (tag, attrs) => {
+        const el = document.createElementNS(NS, tag);
+        for (const k in attrs) el.setAttribute(k, attrs[k]);
+        return el;
+      };
+
+      // 渐变定义
+      const defs = mk('defs', {});
+      defs.innerHTML =
+        '<linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#00f2fe" stop-opacity="0.42"/>' +
+        '<stop offset="100%" stop-color="#00f2fe" stop-opacity="0"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">' +
+        '<stop offset="0%" stop-color="#00f2fe"/>' +
+        '<stop offset="100%" stop-color="#4facfe"/>' +
+        '</linearGradient>';
+      svg.appendChild(defs);
+
+      // 横向网格线 + Y 轴刻度（4 等分）
+      for (let i = 0; i <= 4; i++) {
+        const v = (max / 4) * (4 - i);
+        const y = padT + (plotH / 4) * i;
+        svg.appendChild(mk('line', {
+          x1: padL, y1: y, x2: W - padR, y2: y,
+          stroke: 'rgba(255,255,255,0.09)', 'stroke-width': 1,
+          'stroke-dasharray': i === 4 ? '0' : '4 5'
+        }));
+        const t = mk('text', {
+          x: padL - 8, y: y + 4, 'text-anchor': 'end',
+          'font-size': 10, fill: '#6b7280'
+        });
+        t.textContent = Math.round(v);
+        svg.appendChild(t);
+      }
+
+      // 面积填充
+      const areaD = daily.map((d, i) =>
+        (i === 0 ? 'M' : 'L') + px(i) + ' ' + py(d.count)
+      ).join(' ') + ` L${px(n - 1)} ${padT + plotH} L${px(0)} ${padT + plotH} Z`;
+      svg.appendChild(mk('path', { d: areaD, fill: 'url(#areaGrad)' }));
+
+      // 折线
+      svg.appendChild(mk('polyline', {
+        points: daily.map((d, i) => px(i) + ',' + py(d.count)).join(' '),
+        fill: 'none', stroke: 'url(#lineGrad)',
+        'stroke-width': 2.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'
+      }));
+
+      // 数据点 + 日期标签 + 悬停
+      daily.forEach((d, i) => {
+        const cx = px(i), cy = py(d.count);
+
+        const dot = mk('circle', {
+          cx, cy, r: 4, fill: '#0a0a0f',
+          stroke: '#00f2fe', 'stroke-width': 2
+        });
+        svg.appendChild(dot);
+
+        // 透明热区，扩大悬停范围
+        const hit = mk('circle', { cx, cy, r: 15, fill: 'transparent', style: 'cursor:pointer' });
+        hit.addEventListener('mouseenter', () => {
+          dot.setAttribute('r', 6);
+          tip.textContent = `${d.date}：登录 ${d.count} 次`;
+          tip.style.left = (cx / W * 100) + '%';
+          tip.style.top = (cy / H * 100) + '%';
+          tip.classList.add('show');
+        });
+        hit.addEventListener('mouseleave', () => {
+          dot.setAttribute('r', 4);
+          tip.classList.remove('show');
+        });
+        svg.appendChild(hit);
+
+        const label = mk('text', {
+          x: cx, y: H - 12, 'text-anchor': 'middle',
+          'font-size': 10, fill: '#6b7280'
+        });
+        label.textContent = d.date.substring(5);
+        svg.appendChild(label);
+
+        // 数值标注（非零才显示，避免拥挤）
+        if (d.count > 0) {
+          const val = mk('text', {
+            x: cx, y: cy - 10, 'text-anchor': 'middle',
+            'font-size': 10, fill: '#9aa4b2'
+          });
+          val.textContent = d.count;
+          svg.appendChild(val);
+        }
+      });
+    }
+
+    /* ---------- 近 14 天新增用户（柱状图）---------- */
+    const box = document.getElementById('newUserBars');
+    if (box) {
+      const data = JSON.parse(box.getAttribute('data-daily') || '[]');
+      const max = Math.max(Number(box.getAttribute('data-max')) || 0, 1);
+
+      if (Array.isArray(data) && data.length) {
+        data.forEach((d, i) => {
+          const col = document.createElement('div');
+          col.className = 'bar-col';
+
+          const val = document.createElement('div');
+          val.className = 'col-value';
+          val.textContent = d.count > 0 ? d.count : '';
+
+          const fill = document.createElement('div');
+          fill.className = 'col-fill';
+          fill.style.transitionDelay = (i * 0.045) + 's';
+          fill.title = `${d.date}：新增 ${d.count} 位`;
+
+          const lab = document.createElement('div');
+          lab.className = 'col-label';
+          lab.textContent = d.date.substring(5);
+
+          col.appendChild(val);
+          col.appendChild(fill);
+          col.appendChild(lab);
+          box.appendChild(col);
+
+          // 触发上升动画（0 值也留 2px 基线，视觉更整齐）
+          requestAnimationFrame(() => {
+            const pct = (d.count / max) * 100;
+            fill.style.height = (d.count > 0 ? Math.max(pct, 4) : 2) + '%';
+          });
+        });
+      }
+    }
+  });
+  </script>
+</body>
+</html>

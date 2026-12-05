@@ -39,7 +39,7 @@
 - [十、快速开始](#十快速开始)
 - [十一、数据库维护工具](#十一数据库维护工具)
 - [十二、后续可完善方向](#十二后续可完善方向)
-- [十三、答辩要点](#十三答辩要点)
+- [十三、程序要点](#十三程序要点)
 - [十四、版本控制](#十四版本控制)
 - [十五、许可证](#十五许可证)
 
@@ -583,12 +583,12 @@ Start Command:  gunicorn -b 0.0.0.0:$PORT --preload -w 2 --threads 4 --timeout 1
 
 ---
 
-## 十三、答辩要点
+## 十三、程序要点
 
 <details>
 <summary><b>Q1：为什么不用 Unity 做 3D？</b></summary>
 
-Web 端零安装是核心需求。答辩现场需要让评委用自己的手机或电脑直接打开演示，Unity 需要打包 APK 或安装客户端，还涉及跨平台适配。Three.js 使用浏览器原生 WebGL，扫码即用；且程序化生成几何体让首屏加载控制在秒级。
+Web 端零安装是核心需求。现场需要让评委用自己的手机或电脑直接打开演示，Unity 需要打包 APK 或安装客户端，还涉及跨平台适配。Three.js 使用浏览器原生 WebGL，扫码即用；且程序化生成几何体让首屏加载控制在秒级。
 </details>
 
 <details>
@@ -606,7 +606,7 @@ Web 端零安装是核心需求。答辩现场需要让评委用自己的手机�
 <details>
 <summary><b>Q4：用户量大了怎么办？</b></summary>
 
-当前 SQLite 单文件适合毕设规模。扩展路径已预留：数据库连接封装在 `get_db_connection()` 单点、SQL 全部参数化、结构定义在 `schema.sql`，迁移到 PostgreSQL 只需改连接串和少量方言（如 `AUTOINCREMENT` → `SERIAL`）。索引已建全（17 个，含复合索引 `(user_id, login_time)`）。
+当前 SQLite 单文件适合设计规模。扩展路径已预留：数据库连接封装在 `get_db_connection()` 单点、SQL 全部参数化、结构定义在 `schema.sql`，迁移到 PostgreSQL 只需改连接串和少量方言（如 `AUTOINCREMENT` → `SERIAL`）。索引已建全（17 个，含复合索引 `(user_id, login_time)`）。
 </details>
 
 <details>

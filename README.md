@@ -354,9 +354,12 @@ DeepSeek-R1 这类推理模型会输出思考过程、响应慢。系统在网�
 虚拟全息/
 ├── README.md
 ├── .gitignore
-├── dashboard_utils.py              # 城市分布条形图宽度计算（可复用工具）
+├── .gitattributes                  # 换行符统一（保证 .sh 在 Linux/Android 上可执行）
 ├── tests/
 │   └── test_dashboard_utils.py     # 单元测试（图表宽度计算）
+├── termux_shortcuts/               # 手机 Termux 一键启动脚本（配合 Termux:Widget）
+│   ├── 启动虚拟全息.sh
+│   └── 停止虚拟全息.sh
 └── house/                          # 主应用目录
     ├── app.py                      # Flask 主应用（路由 / 业务逻辑）
     ├── ai_service.py               # AI 网关：Dify + DeepSeek 分层降级
@@ -406,7 +409,7 @@ DeepSeek-R1 这类推理模型会输出思考过程、响应慢。系统在网�
     └── .venv/                      # 虚拟环境（不入版本库）
 ```
 
-> `virtual-holographic-system/` 与 `virtual-holographic-v2/` 为开发过程中的历史重构版本，保留用于对比演进；**当前主版本是 `house/`**。
+> 开发过程中的历史重构版本未收录在本仓库，**当前唯一主版本是 `house/`**。
 
 ---
 

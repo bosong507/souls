@@ -429,21 +429,31 @@ pip install -r requirements.txt
 
 ### 10.3 配置环境变量
 
-在 `house/` 目录下创建 `.env` 文件（该文件已被 `.gitignore` 排除，不会提交）：
+先复制配置模板，再填入自己的值（`.env` 已被 `.gitignore` 排除，不会提交）：
+
+```bash
+cd house
+cp .env.example .env
+```
+
+`.env.example` 里是全部可配置项，最少只需要填 AI 通道：
 
 ```ini
 # Flask 应用密钥（生产环境必须改为强随机值）
-SECRET_KEY=your_super_secret_key_here_change_in_production
+SECRET_KEY=change_me_to_a_random_string
 
 # ===== AI 通道：二选一或同时配置 =====
 # 方式 A：Dify（主通道，支持 chat / workflow 两种模式）
-DIFY_BASE_URL=http://your-dify-host
+DIFY_BASE_URL=https://api.dify.ai
 DIFY_API_KEY=app-xxxxxxxxxxxxxxxx
 DIFY_API_MODE=chat
 
-# 方式 B：DeepSeek（兜底通道，Dify 不可用时自动启用）
+# 方式 B：DeepSeek（兜底通道，Dify 不可用时自动启用；留空则只走 Dify）
 DEEPSEEK_API_KEY=sk-xxxxxxxxxxxxxxxx
 ```
+
+> AI 通道**留空项目也能正常启动**：3D 场景、登录、数据库、后台管理全部可用，
+> 仅 AI 问答会提示「AI服务暂时不可用」。
 
 配置优先级：`环境变量` > `.env` 文件 > `config.py` 默认值。
 

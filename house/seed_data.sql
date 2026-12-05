@@ -4,7 +4,7 @@
 --
 -- 说明：本文件只保留管理员账号及其登录记录，
 --       其余演示用户与演示登录数据已移除。
--- 管理员：songbo / 1 / admin    密码统一为：123456
+-- 管理员：songbo / 1 / admin    密码统一为：admin1234
 -- password_hash 由 werkzeug.security 生成，可真实登录
 -- ============================================================
 
@@ -16,9 +16,9 @@ INSERT OR IGNORE INTO users
    province, city, remark, is_admin, avatar, status,
    password_hash, created_at, updated_at)
 VALUES
-  ('songbo','songbo@qq.com','13800138001','宋博','宋博','male','1998-03-15','陕西省','西安市','热爱虚拟现实技术',1,'img/default_avatar.png',1,'pbkdf2:sha256:600000$CinLh5ZbecrKKQor$051f110e09aa0cfabf84e7b80bd61ca32737a3ac7881b3955cc288da11fe9da9','2026-08-15 11:48:07','2026-08-15 11:48:07'),
-  ('1','1@qq.com','13800138002','管理员一号',NULL,'secret',NULL,'北京市','北京市','系统管理员',1,'img/default_avatar.png',1,'pbkdf2:sha256:600000$a6j8XZOQ6k0NFDtV$4942da40df34dc2e442c034bc838015a947eadc57749cb7de4de2028e6b56b27','2026-08-20 11:48:07','2026-08-20 11:48:07'),
-  ('admin','admin@example.com','13800138003','超级管理员',NULL,'secret',NULL,'上海市','上海市','后台管理账号',1,'img/default_avatar.png',1,'pbkdf2:sha256:600000$hc3SeTdIXQxUdOPQ$bec89b9a957fcd7d8240a11016855317f274ed8e6455a83dff752f54b19862b8','2026-08-25 11:48:07','2026-08-25 11:48:07');
+  ('songbo','songbo@qq.com','13800138001','宋博','宋博','male','1998-03-15','陕西省','西安市','热爱虚拟现实技术',1,'img/default_avatar.png',1,'pbkdf2:sha256:600000$uIR2PS3MjAn4qQT9$50b6e0707ee903e83f63e82bc6b48cabc3591aad22dcef3a594cf51635de48b9','2026-08-15 11:48:07','2026-08-15 11:48:07'),
+  ('1','1@qq.com','13800138002','管理员一号',NULL,'secret',NULL,'北京市','北京市','系统管理员',1,'img/default_avatar.png',1,'pbkdf2:sha256:600000$v38qtgCzF5kwQWpu$df25c3232f3979700bed682598ab4ef1c5bb0063a049fd6fc85d7a328c6525bb','2026-08-20 11:48:07','2026-08-20 11:48:07'),
+  ('admin','admin@example.com','13800138003','超级管理员',NULL,'secret',NULL,'上海市','上海市','后台管理账号',1,'img/default_avatar.png',1,'pbkdf2:sha256:600000$95UyBNXdTFrNy6rr$449751121dbd8d291d1fedfd85c49736581ecc27b575ae8b00516c2a41af7944','2026-08-25 11:48:07','2026-08-25 11:48:07');
 
 -- ---------- 用户信息表 user_info（首页搜索数据源）----------
 INSERT OR IGNORE INTO user_info (username, email) VALUES

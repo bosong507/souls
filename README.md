@@ -509,14 +509,14 @@ python app.py
 
 | 用户名 | 密码 | 角色 |
 |---|---|---|
-| `songbo` | `123456` | 管理员 |
-| `1` | `123456` | 管理员 |
-| `admin` | `123456` | 管理员 |
+| `songbo` | `admin1234` | 管理员 |
+| `1` | `admin1234` | 管理员 |
+| `admin` | `admin1234` | 管理员 |
 
 > 种子数据（`seed_data.sql`）**只包含上述 3 个管理员账号及其登录记录**，
 > 不含任何演示用户；密码哈希由 `werkzeug.security.generate_password_hash()` 真实生成，可正常登录。
 >
-> **部署到公网前请务必修改默认密码**，否则任何人都能用 `admin / 123456` 进入后台管理。
+> **部署到公网前请务必再次修改默认密码**，否则知道默认口令的人都能进入后台管理。
 > 修改方式：登录后进「个人资料 → 修改密码」，或执行
 > `python -c "from werkzeug.security import generate_password_hash as h; print(h('你的新密码'))"` 后更新 `password_hash`。
 >

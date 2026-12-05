@@ -394,7 +394,7 @@ DeepSeek-R1 这类推理模型会输出思考过程、响应慢。系统在网�
     ├── requirements.txt
     │
     ├── schema.sql                  # ★ 数据库结构（唯一来源，可重复执行）
-    ├── seed_data.sql               # ★ 种子数据（密码哈希真实可用）
+    ├── seed_data.sql               # ★ 种子数据：仅管理员账号 + 其登录记录
     ├── init_database.py            # ★ 建库工具：--check / --seed / --rebuild
     ├── migrate_user_table.py       # ★ 表结构迁移（ALTER TABLE，不丢数据）
     ├── optimize_tables.py          # ★ 索引与字段优化
@@ -505,7 +505,7 @@ python app.py
 ==================================================
 ```
 
-### 10.6 演示账号
+### 10.6 管理员账号
 
 | 用户名 | 密码 | 角色 |
 |---|---|---|
@@ -513,7 +513,13 @@ python app.py
 | `1` | `123456` | 管理员 |
 | `admin` | `123456` | 管理员 |
 
-> 这些账号的密码哈希由 `werkzeug.security.generate_password_hash()` 真实生成，可正常登录。
+> 种子数据（`seed_data.sql`）**只包含上述 3 个管理员账号及其登录记录**，
+> 不含任何演示用户；密码哈希由 `werkzeug.security.generate_password_hash()` 真实生成，可正常登录。
+>
+> **部署到公网前请务必修改默认密码**，否则任何人都能用 `admin / 123456` 进入后台管理。
+> 修改方式：登录后进「个人资料 → 修改密码」，或执行
+> `python -c "from werkzeug.security import generate_password_hash as h; print(h('你的新密码'))"` 后更新 `password_hash`。
+>
 > 注意：`house.sql` 里遗留的 `$2b$12$...` bcrypt 示例数据**无法通过校验**，仅作占位；需要可登录的账号请使用 `init_database.py --seed` 导入的种子数据。
 
 ### 10.7 部署到公网

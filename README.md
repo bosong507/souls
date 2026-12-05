@@ -6,6 +6,25 @@
 
 ---
 
+## 界面预览
+
+以下为系统在 **Android 手机本地运行（Termux + PWA 全屏模式）** 下的真实截图，
+非设计稿、非 mockup：
+
+<p align="center">
+  <img src="docs/screenshots/01-home.jpg" width="30%" alt="首页" />
+  <img src="docs/screenshots/02-scene-3d.jpg" width="30%" alt="3D 场景" />
+  <img src="docs/screenshots/03-login.jpg" width="30%" alt="登录页" />
+</p>
+
+<p align="center">
+  <sub>左：首页（累计浏览用户为数据库真实值）　中：3D 场景（实时 FPS 69 / 渲染 15ms）　右：登录页（登录 / 注册双标签）</sub>
+</p>
+
+> 说明：截图由手机端 1260×2800 原图压缩而来。系统同样支持桌面浏览器，布局自适应。
+
+---
+
 ## 目录
 
 - [一、项目简介](#一项目简介)
@@ -357,6 +376,8 @@ DeepSeek-R1 这类推理模型会输出思考过程、响应慢。系统在网�
 ├── .gitattributes                  # 换行符统一（保证 .sh 在 Linux/Android 上可执行）
 ├── tests/
 │   └── test_dashboard_utils.py     # 单元测试（图表宽度计算）
+├── docs/
+│   └── screenshots/                # README 用的界面截图
 ├── termux_shortcuts/               # 手机 Termux 一键启动脚本（配合 Termux:Widget）
 │   ├── 启动虚拟全息.sh
 │   └── 停止虚拟全息.sh
